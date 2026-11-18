@@ -6,6 +6,15 @@
 
 > 由来：本包自 `com.ale.inventory` 1.8.0 拆分而来。原先埋在库存系统里的通用能力被抽出，使其可被更多插件复用（例如后续的角色系统）。拆分过程中**导出格式与序列化结构不变**，类型的命名空间由 `Ale.Inventory.*` 改为 `Ale.Toolkit.*`。
 
+## [2.0.0] - 2026-11-18
+
+**存档接口 `ISaveable` / `ISaveable<TState>` 改名为 `ISaveableRuntime` / `ISaveableRuntime<TState>`。** 宿主框架（如 Fs 的存档系统）也有一个叫 `ISaveable` 的接口，管的是「数据怎样写进文件、从文件读回」；本包这个管的是「运行时状态的打包与解包」。两者同名时，同一个类要同时实现就只能靠别名区分；改名后职责一看便知。
+
+### 破坏性变更
+
+- ⚠️ **`ISaveable` → `ISaveableRuntime`，`ISaveable<TState>` → `ISaveableRuntime<TState>`**（`Runtime/Core/ISaveableRuntime.cs`，文件随之改名，`.meta` 的 GUID 不变）。接口成员与契约都不变。
+- 迁移：把实现处与引用处的类型名整词替换为 `ISaveableRuntime`，注意别误改宿主框架自己的 `ISaveable`。依赖本包的 `com.ale.inventory` 1.15.0、`com.ale.chronicle` 0.7.0、`com.ale.vnframework` 1.7.0 已同步。
+
 ## [1.13.0] - 2026-09-08
 
 **补上 UI 层一直缺的两件通用交互件：右键上下文菜单与模态弹窗基类。** 两个仓库此前没有任何 Popup / Modal / Confirm / ContextMenu 实现——唯一的浮窗是 `UiwTooltipBase`，而它在 `Awake` 里写死 `blocksRaycasts = false`（不遮挡下方条目的悬停判定），**结构上就不能承载可点击的菜单与对话框**；`UiwViewBase` 则面向常驻界面（标题文本、抽象 `Unsubscribe` / `Reopen`、`Start` 时 activeInHierarchy 就自动 Open），对弹窗同样不适用。上层系统（如库存的「道具右键 查看 / 使用 / 丢弃」）因此只能各写一遍外壳。本版把外壳收口到 toolkit，上层只负责组装条目与内容。**纯新增，无破坏性变更。**

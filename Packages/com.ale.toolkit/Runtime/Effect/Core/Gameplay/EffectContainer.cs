@@ -638,7 +638,7 @@ namespace Ale.Effect
         /// <summary>
         /// 从存档恢复（覆盖语义：先 <see cref="Clear"/>）。定义按 <paramref name="definitions"/> → <see cref="EffectDefinitionRegistry.Default"/> 解析，
         /// 找不到的条目跳过并告警；快照幅度数与定义不符时按当前上下文重求并告警。重新授予标签、末尾静默重算抑制；
-        /// <b>全程不跑阶段、不发事件</b>（与 ISaveable 契约一致）。
+        /// <b>全程不跑阶段、不发事件</b>（与 ISaveableRuntime 契约一致）。
         /// </summary>
         public void ImportState(EffectContainerState state, IEffectDefinitionSource definitions, IEffectContext ctx)
         {

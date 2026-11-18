@@ -5,8 +5,10 @@ namespace Ale.Toolkit.Runtime
     /// <summary>
     /// 持有需要存档的运行时状态的管理器（非泛型部分）。
     /// 供游戏层在「开新游戏」「读档前清场」时统一遍历重置，无需知道各系统的存档数据类型。
+    /// <para>本接口只管<b>运行时状态的打包与解包</b>；数据怎样写进文件、从文件读回，由宿主的存档系统负责
+    /// （如 Fs 框架的 <c>ISaveable</c>），两者分工不同。2.0.0 起由 <c>ISaveable</c> 改名而来，避免与宿主接口同名。</para>
     /// </summary>
-    public interface ISaveable
+    public interface ISaveableRuntime
     {
         /// <summary>
         /// 清空本系统的全部运行时状态，回到初始态（如开始新游戏）。
@@ -32,7 +34,7 @@ namespace Ale.Toolkit.Runtime
     /// </list>
     /// </summary>
     /// <typeparam name="TState">本系统的存档数据类型（每系统一种，故不做进一步抽象）。</typeparam>
-    public interface ISaveable<TState> : ISaveable
+    public interface ISaveableRuntime<TState> : ISaveableRuntime
     {
         /// <summary>获取全部运行时状态的深拷贝（由游戏层 SaveManager 序列化）。</summary>
         List<TState> GetSaveData();
