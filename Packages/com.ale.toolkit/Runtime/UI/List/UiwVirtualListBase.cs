@@ -332,7 +332,7 @@ namespace Ale.Toolkit.Runtime.UI
                 ctx != null ? ctx.OptionOf : null);
         }
 
-        /// <summary>当前排序 UI 选择对应的优先级（主条件 + tiebreakers，全部使用当前方向）。供「写运行时」视图取用。</summary>
+        /// <summary>当前排序 UI 选择对应的优先级（主条件用排序栏方向，tiebreakers 用各自配置的方向）。供「写运行时」视图取用。</summary>
         public List<SortPriority> CurrentSortPriorities()
         {
             if (_sortPriorities == null || _sortPriorities.Count == 0) return new List<SortPriority>();
@@ -348,13 +348,12 @@ namespace Ale.Toolkit.Runtime.UI
                 return def;
             }
 
-            // 有排序栏：主条件取下拉选中项，全部使用排序栏当前方向。
+            // 有排序栏：主条件取下拉选中项与排序栏当前方向；tiebreakers 沿用各自配置的方向（2.1.0 起，此前一律跟随排序栏）。
             int  idx = Mathf.Clamp(sortToolbar.SortIndex, 0, _sortPriorities.Count - 1);
-            bool asc = sortToolbar.Ascending;
-            var  all = new List<SortPriority> { new SortPriority(_sortPriorities[idx].field, asc) };
+            var  all = new List<SortPriority> { new SortPriority(_sortPriorities[idx].field, sortToolbar.Ascending) };
             if (_sortTiebreakers != null)
                 foreach (var tb in _sortTiebreakers)
-                    all.Add(new SortPriority(tb.field, asc));
+                    all.Add(new SortPriority(tb.field, tb.ascending));
             return all;
         }
 

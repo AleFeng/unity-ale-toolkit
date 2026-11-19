@@ -38,7 +38,9 @@ namespace Ale.Toolkit.Runtime.UI
         public event Action            OnAutoSort;
 
         private int  _index;
-        private bool _ascending; // 默认降序（与原仓库 UI 行为一致）
+        private bool _ascending; // 只经 SetOptions 填充时默认降序（与原仓库 UI 行为一致）
+        // 各排序条件配置的方向（经 SetSortPriorities 填充时才有）：初始与切换条件时取它。
+        private List<bool> _defaultAscending;
 
         /// <summary>当前选中的排序条件下标。</summary>
         public int  SortIndex => _index;
@@ -54,8 +56,15 @@ namespace Ale.Toolkit.Runtime.UI
 
         /// <summary>
         /// 设置排序条件下拉项（显示名）。重置选中为第 0 项；无项时隐藏下拉与升降序按钮。
+        /// 只给显示名时不知道各条件的方向，升降序保持当前值（初始降序）。
         /// </summary>
         public void SetOptions(IReadOnlyList<string> displayNames)
+        {
+            _defaultAscending = null;
+            ApplyOptions(displayNames);
+        }
+
+        private void ApplyOptions(IReadOnlyList<string> displayNames)
         {
             bool has = displayNames != null && displayNames.Count > 0;
 
@@ -73,6 +82,7 @@ namespace Ale.Toolkit.Runtime.UI
             sortDropdown.AddOptions(options);
 
             _index = 0;
+            ResetDirectionToDefault();
             sortDropdown.value = _index;     // 与原 BuildSortDropdown 行为一致（可能触发一次排序）
             UpdateDirectionLabel();
         }
@@ -81,6 +91,7 @@ namespace Ale.Toolkit.Runtime.UI
         /// 用一组排序条件（<see cref="SortPriority"/>）填充下拉项：显示名经 <paramref name="optionOf"/> 取对应
         /// 「整理选项」的内置 <see cref="SortOption.displayName"/>（<see cref="SortOption.ResolveDisplayName"/>，
         /// 无则用字段名本身）。是 <see cref="SetOptions"/> 的便捷封装，把「排序条件 → 显示名」的解析收拢在本组件内。
+        /// 升降序初始取第 0 项配置的方向，切换下拉项时回到该项配置的方向（2.1.0）。
         /// </summary>
         /// <param name="priorities">排序条件列表。</param>
         /// <param name="optionOf">字段 → 整理选项 的解析委托（由宿主提供，通常来自数据库）；为空则一律用字段名本身。</param>
@@ -93,8 +104,10 @@ namespace Ale.Toolkit.Runtime.UI
             }
 
             var names = new List<string>(priorities.Count);
+            _defaultAscending = new List<bool>(priorities.Count);
             foreach (var sp in priorities)
             {
+                _defaultAscending.Add(sp.ascending);
                 string displayName = sp.field;
                 if (optionOf != null)
                 {
@@ -103,13 +116,22 @@ namespace Ale.Toolkit.Runtime.UI
                 }
                 names.Add(displayName);
             }
-            SetOptions(names);
+            ApplyOptions(names);
         }
 
         private void HandleDropdown(int index)
         {
             _index = index;
+            ResetDirectionToDefault();
+            UpdateDirectionLabel();
             OnSortChanged?.Invoke(_index, _ascending);
+        }
+
+        /// <summary>经 <see cref="SetSortPriorities"/> 填充时，方向回到当前条件配置的升降序。</summary>
+        private void ResetDirectionToDefault()
+        {
+            if (_defaultAscending != null && _index >= 0 && _index < _defaultAscending.Count)
+                _ascending = _defaultAscending[_index];
         }
 
         private void HandleToggleDirection()
