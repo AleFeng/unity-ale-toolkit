@@ -14,7 +14,7 @@ Unity プラグイン開発向けの**汎用基盤ライブラリ**です。特�
 - [アセンブリ](#アセンブリ)
 - [使い方と主要 API](#使い方と主要-api)
   - [属性システム](#属性システム) · [ソート](#ソート) · [UI](#ui) · [オブジェクトプール](#オブジェクトプール) · [Tween（中央イージング）](#tween中央イージング)
-  - [属性モディファイア](#属性モディファイア) · [タグシステム · GameplayTag System](#タグシステム--gameplaytag-system) · [条件システム · Condition System](#条件システム--condition-system) · [効果システム · Effect System](#効果システム--effect-system) · [クエストシステム · Quest System](#クエストシステム--quest-system)
+  - [属性モディファイア](#属性モディファイア) · [タグシステム · GameplayTag System](#タグシステム--gameplaytag-system) · [条件システム · Condition System](#条件システム--condition-system) · [効果システム · Effect System](#効果システム--effect-system) · [クエストシステム · Quest System](#クエストシステム--quest-system) · [UI マーク · UI Mark](#ui-マーク--ui-mark)
   - [エディター基盤](#エディター基盤) · [エディター多言語](#エディター多言語) · [オプション依存のサポート層](#オプション依存のサポート層) · [エディタ入口とグローバル設定](#エディタ入口とグローバル設定) · [汎用ツールウィンドウ](#汎用ツールウィンドウ)
 - [ライセンス](#ライセンス)
 
@@ -34,6 +34,7 @@ Unity プラグイン開発向けの**汎用基盤ライブラリ**です。特�
 | **条件システム（Condition System）** | データ駆動の二段 AND/OR 条件：`ConditionExpression` フィールドを宣言するだけで Inspector 内にインラインで設定；上位が実装する `[ConditionEvaluator]` 判定器が自動的に発見され、既製の比較記号キットと判定コンテキストをそのまま再利用できます。エンジン非依存の Core はサーバーサイドでも動作可能。**1.12.0 から**、すべての上位システムが共用する条件ライブラリ `ConditionDatabase`（条件エントリは表示名 / 説明 / アイコン、テンプレート駆動のカスタム属性、そして式を持つ）と Condition Editor が付属し、条件を id でシステム横断に参照できます |
 | **効果システム（Effect System）** | UE5 GAS `GameplayEffect` 流の完全な効果システム：`EffectDefinition`（持続ポリシー / 周期 / スタック / タグ / 適用条件と確率 / モディファイア / フェーズ別実行 / キュー）+ ランタイムの `EffectContainer`（適用パイプライン、Tick、抑制、免疫、タグ指定除去、集約、セーブ）；実行層は従来どおりデータ駆動のフェーズグループ + 各項目にオプションの条件ゲートで、上位が実装する `[EffectExecutor]` 実行器が自動的に発見されます。エンジン非依存の Core；**1.10.0 から**すべての上位システムが共用する効果ライブラリ `EffectDatabase`（効果エントリ = 表示名 / 説明 / アイコン + テンプレート駆動のカスタム属性 + GAS 定義；テンプレート / ゲームプレイタグ / 列挙）と Effect Editor を同梱し、上位システムは効果 id の参照リスト + ジャンプボタンのみを保持 |
 | **クエストシステム（Quest System）** | 2.2.0 から。クエスト定義（表示名 / 説明 / アイコン + テンプレート駆動のカスタム属性 + 解放・受注条件 + 目標 + 段階別の効果）とクエストデータベース `QuestDatabase`。ランタイム `QuestRuntimeManager` が五状態のステートマシン（Locked → Available → Active → Completed → TurnedIn）を進め、ダーティ化の後にまとめて再計算し、自動受注 / 自動報告・カウント型目標・セーブに対応。判定器 `Quest.IsState` / `Quest.ObjectiveDone` と効果 `Quest.SetState` を同梱 |
+| **UI マーク（UI Mark）** | 2.4.0 から。マーカーコンポーネント `UiMarker`（任意のオブジェクトに付け、トリガー「アクティブ状態」が対象の非表示 → 表示を監視。プレハブ読み込みやプール再利用では誤報しない。「ゲーム進行中のみ」フィルター）と報告口 `UiMarks`（コードから報告し、ホストが購読して記録）。キーは文字列か GameplayTag を選択 |
 | **エディター基盤** | 三列レイアウトのタブ基底クラス、データベースウィンドウのシェル基底クラス、マスターリストパネル、エンティティリストパネル、ツールウィンドウ基底クラス。いずれもデータベース型についてジェネリック化されています |
 | **エディター多言語** | 中文 / English / 日本語 の三言語サービス。中国語原文をキーとし、訳文が無い場合は自動的にフォールバックします |
 | **オプション依存のサポート層** | TextMeshPro（`ATK_TMP`）、Unity Localization（`ATK_LOCALIZATION`）、Addressables（`ATK_ADDRESSABLE`）のマクロ切り替えとアダプター |
@@ -66,8 +67,9 @@ Unity プラグイン開発向けの**汎用基盤ライブラリ**です。特�
 | `Ale.Effect.Runtime` | 効果システム · Unity ブリッジ：共用の効果ライブラリ `EffectDatabase`（エントリ / テンプレート / ゲームプレイタグ / 列挙）+ `EffectDataManager` + `EffectConfigSerializer`（JSON / バイナリ）、`EffectAsset` / `EffectDefinitionAsset`、起動ブートストラップ（リセット + 加算） | `Ale.Toolkit.Runtime` + `Ale.GameplayTags.Runtime` を参照（1.10.0 から） |
 | `Ale.Effect.Editor` | 効果システム · Effect Editor（効果 / テンプレート / タグ / 列挙）、効果カタログ `EffectEditorCatalog`、ホスト向け参照リストドロワー `EditorEffectRefListDrawer`、定義 / 振幅 / モディファイア / 式のドロワー、属性 id カタログ provider、ウェルカムウィンドウ | `Ale.Toolkit.Editor` + `Ale.GameplayTags.Editor` を参照（1.10.0 から） |
 | `Ale.Quest.Runtime` | クエストシステム · クエスト定義 / データベース / データマネージャー / ランタイムマネージャー（セーブ込み）と判定器・効果実行器（2.2.0 から、名前空間 `Ale.Quest`） | `Ale.Toolkit.Runtime` + `Ale.Condition.Core` + `Ale.Effect.Core` を参照 |
+| `Ale.UiMark.Runtime` | UI マーク · マーカーコンポーネント `UiMarker`、トリガー、報告口 `UiMarks`（2.4.0 から、名前空間 `Ale.UiMark`） | `Ale.GameplayTags.Runtime` を参照（キーのタグドロップダウン用のみ） |
 
-依存の向きは一方向です：ホストプラグイン → `Ale.Toolkit.*` / `Ale.Modifier.*` / `Ale.GameplayTags.*` / `Ale.Condition.*` / `Ale.Effect.*`。本パッケージがホストプラグインを逆参照することはありません。各サブシステムは名前空間が独立しており（`Ale.Modifier` / `Ale.GameplayTags` / `Ale.Condition` / `Ale.Effect`）、`Ale.Modifier.Core`・`Ale.GameplayTags.Core`・`Ale.Condition.Core` の 3 つは互いに参照せず、`Ale.GameplayTags.Condition` と `Ale.Effect.Core` が合流点です（階層：タグ < 条件 < 効果）。1.10.0 から `Ale.Effect.Runtime` は `Ale.Toolkit.Runtime`（効果ライブラリが属性システムを必要とするため）と `Ale.GameplayTags.Runtime` を、`Ale.Effect.Editor` は `Ale.Toolkit.Editor` / `Ale.GameplayTags.Editor` を参照します。`Ale.Toolkit.*` がサブシステムを逆参照することはなく、各 `*.Core` は引き続きエンジン非依存で、循環はありません。2.2.0 から `Ale.Quest.Runtime`（名前空間 `Ale.Quest`）が加わり、`Ale.Toolkit.Runtime` / `Ale.Condition.Core` / `Ale.Effect.Core` を参照します。他のサブシステムからは参照されません。
+依存の向きは一方向です：ホストプラグイン → `Ale.Toolkit.*` / `Ale.Modifier.*` / `Ale.GameplayTags.*` / `Ale.Condition.*` / `Ale.Effect.*`。本パッケージがホストプラグインを逆参照することはありません。各サブシステムは名前空間が独立しており（`Ale.Modifier` / `Ale.GameplayTags` / `Ale.Condition` / `Ale.Effect`）、`Ale.Modifier.Core`・`Ale.GameplayTags.Core`・`Ale.Condition.Core` の 3 つは互いに参照せず、`Ale.GameplayTags.Condition` と `Ale.Effect.Core` が合流点です（階層：タグ < 条件 < 効果）。1.10.0 から `Ale.Effect.Runtime` は `Ale.Toolkit.Runtime`（効果ライブラリが属性システムを必要とするため）と `Ale.GameplayTags.Runtime` を、`Ale.Effect.Editor` は `Ale.Toolkit.Editor` / `Ale.GameplayTags.Editor` を参照します。`Ale.Toolkit.*` がサブシステムを逆参照することはなく、各 `*.Core` は引き続きエンジン非依存で、循環はありません。2.2.0 から `Ale.Quest.Runtime`（名前空間 `Ale.Quest`）が加わり、`Ale.Toolkit.Runtime` / `Ale.Condition.Core` / `Ale.Effect.Core` を参照します。他のサブシステムからは参照されません。2.4.0 から `Ale.UiMark.Runtime`（名前空間 `Ale.UiMark`）が加わり、`Ale.GameplayTags.Runtime` のみを参照します。
 
 ---
 
@@ -459,6 +461,21 @@ qm.MarkDirty();   // 関連イベント（時間帯・ストーリー・イン�
   手動の受注 / 報告は `TryAccept` / `TryTurnIn`。`SetState` は強制設定（条件を見ず、段階の効果も実行しないが、イベントは発行。Locked / Available に戻すと目標カウントをリセット）。Active / Completed / TurnedIn に入るとき、先に `OnQuestStateChanged` を発行し、その後で該当段階の効果グループを実行します。結果を同期的に得たいときは `ProcessDirty()` を直接呼べます。
 - **セーブ**：`ISaveableRuntime<QuestSaveData>` を実装（`QuestSaveData.quests` = 初期状態を離れた全クエストの進行）。ロードと `ResetAll()` の後はダーティ化し、次のフレームで現在の条件に追いつきます。
 - **判定器 / 効果**：`Quest.IsState(questId, state)`、`Quest.ObjectiveDone(questId, objectiveId)`、`Quest.SetState(questId, state)`。`state` はドロップダウンで、`EQuestState` の値（Locked = 0 … TurnedIn = 4）を保存します。
+
+### UI マーク · UI Mark
+
+「ある UI のタイミングが起きた」ことを報告する部品です（名前空間 `Ale.UiMark`、アセンブリ `Ale.UiMark.Runtime`、2.4.0 から）。本パッケージは「いつどのキーを報告するか」だけを受け持ち、何回記録するか・セーブに入れるか・報告後に何を起こすかは、購読するホストが決めます。
+
+```csharp
+UiMarks.IsGameRunning = () => myGame.InGame;   // ゲーム進行中かどうかをホストが伝える（タイトル画面・ロード初期化中は false）。未接続なら進行中扱い
+UiMarks.Reported += key => myRecord.Mark(key);  // ホストが記録
+UiMarks.Report("UI.View.SomeWindow");           // トリガー「コード」：付ける場所のないプラグインのコールバックから直接報告
+```
+
+- **`UiMarker` コンポーネント**：キー（文字列、または GameplayTag のドロップダウンから選択。どちらもテキストは同じ）、「ゲーム進行中のみ」フィルター（既定でオン）、トリガーのリスト（`[SerializeReference]`、どれか一つが発火すれば報告）。
+- **トリガー「アクティブ状態」`UiMarkActiveTrigger`**：`target` の activeInHierarchy を監視し、偽 → 真（`whenActivated` をオフにすると真 → 偽）で発火します。コンポーネント有効化時に現在の状態を基準として記録し、その後の変化だけを見るので、プレハブ読み込みやプール再利用では誤報しません。対象は別のオブジェクトでもよい（プラグインウィンドウの内容ルートなど）ですが、コンポーネント自身のオブジェクトやその親は不可です（その間コンポーネント自体が止まり、変化を見られないため）。
+- 本版のトリガーは「アクティブ状態」と「コード」の二つ、フィルターは一つだけです。ライフサイクル / UnityEvent / アニメーション状態のトリガーや、一度だけ記録・クールダウンなどのフィルターは、使う側が現れたときに追加します。
+- 例：リポジトリの `Assets/Demo/UiMark/UiMarkDemo.unity`。
 
 ### エディター基盤
 

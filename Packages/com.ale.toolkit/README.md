@@ -14,7 +14,7 @@
 - [程序集](#程序集)
 - [用法与主要 API](#用法与主要-api)
   - [属性系统](#属性系统) · [排序](#排序) · [UI](#ui) · [对象池](#对象池) · [Tween（中央缓动）](#tween中央缓动)
-  - [属性修饰器](#属性修饰器) · [标签系统 · GameplayTag System](#标签系统--gameplaytag-system) · [条件系统 · Condition System](#条件系统--condition-system) · [效果系统 · Effect System](#效果系统--effect-system) · [任务系统 · Quest System](#任务系统--quest-system)
+  - [属性修饰器](#属性修饰器) · [标签系统 · GameplayTag System](#标签系统--gameplaytag-system) · [条件系统 · Condition System](#条件系统--condition-system) · [效果系统 · Effect System](#效果系统--effect-system) · [任务系统 · Quest System](#任务系统--quest-system) · [UI 打点 · UI Mark](#ui-打点--ui-mark)
   - [编辑器框架](#编辑器框架) · [编辑器多语言](#编辑器多语言) · [可选依赖支持层](#可选依赖支持层) · [编辑器入口与全局设置](#编辑器入口与全局设置) · [通用工具窗口](#通用工具窗口)
 - [许可](#许可)
 
@@ -34,6 +34,7 @@
 | **条件系统（Condition System）** | 数据驱动的两级 AND/OR 条件：声明一个 `ConditionExpression` 字段即在 Inspector 内联配置；上层实现 `[ConditionEvaluator]` 判定器被自动发现，并可直接复用现成的比较符范式与判定上下文。引擎无关 Core 可上服务端；**1.12.0 起**附带所有上层系统共用的条件库 `ConditionDatabase`（条件条目 = 显示名 / 描述 / 图标 + 模板驱动的自定义属性 + 表达式）与 Condition Editor，条件可按 id 跨系统引用 |
 | **效果系统（Effect System）** | UE5 GAS `GameplayEffect` 范式的完整效果系统：`EffectDefinition`（时长策略 / 周期 / 叠加 / 标签 / 施加条件与概率 / 修饰器 / 各阶段执行 / 线索）+ 运行时 `EffectContainer`（施加管线、Tick、抑制、免疫、按标签移除、汇流、存档）；执行层仍是数据驱动的阶段组 + 每项可选条件门控，上层实现 `[EffectExecutor]` 执行器被自动发现。引擎无关 Core；**1.10.0 起**附带所有上层系统共用的效果库 `EffectDatabase`（效果条目 = 显示名 / 描述 / 图标 + 模板驱动的自定义属性 + GAS 定义；效果模板 / Gameplay 标签 / 枚举）与 Effect Editor，上层系统只保留效果 id 引用列表 + 跳转 |
 | **任务系统（Quest System）** | 2.2.0 起。任务定义（显示名 / 描述 / 图标 + 模板驱动的自定义属性 + 解锁与接取条件 + 目标 + 分阶段效果）与任务库 `QuestDatabase`；运行时 `QuestRuntimeManager` 推进五态状态机（Locked → Available → Active → Completed → TurnedIn），置脏后统一重算，支持自动接取 / 自动交付、计数型目标与存档；附判定器 `Quest.IsState` / `Quest.ObjectiveDone` 与效果 `Quest.SetState` |
+| **UI 打点（UI Mark）** | 2.4.0 起。打点组件 `UiMarker`（挂在任意物体上，触发源「激活状态」盯某个物体由隐藏变显示；加载与对象池复用不误报；「只在游戏进行中」过滤）与上报口 `UiMarks`（代码上报、宿主订阅记录）。key 写字符串或选 GameplayTag |
 | **编辑器框架** | 三列布局页签基类、数据库窗口外壳基类、主列表面板、实体列表面板、工具窗口基类，均对数据库类型泛型化 |
 | **编辑器多语言** | 中 / English / 日本語 三语服务，以中文原文为键，缺译文自动回退 |
 | **可选依赖支持层** | TextMeshPro（`ATK_TMP`）、Unity Localization（`ATK_LOCALIZATION`）、Addressables（`ATK_ADDRESSABLE`）的宏开关与适配 |
@@ -66,8 +67,9 @@
 | `Ale.Effect.Runtime` | 效果系统 · Unity 桥：共用效果库 `EffectDatabase`（效果条目 / 模板 / Gameplay 标签 / 枚举）+ `EffectDataManager` + `EffectConfigSerializer`（JSON / 二进制）、`EffectAsset` / `EffectDefinitionAsset`、启动引导（清空 + 加法） | 引用 `Ale.Toolkit.Runtime` + `Ale.GameplayTags.Runtime`（1.10.0 起） |
 | `Ale.Effect.Editor` | 效果系统 · Effect Editor（效果 / 模板 / 标签 / 枚举）、效果目录 `EffectEditorCatalog`、宿主用引用列表绘制器 `EditorEffectRefListDrawer`、定义 / 幅度 / 修饰器 / 表达式绘制器、属性 id 目录 provider、欢迎窗口 | 引用 `Ale.Toolkit.Editor` + `Ale.GameplayTags.Editor`（1.10.0 起） |
 | `Ale.Quest.Runtime` | 任务系统 · 任务定义 / 任务库 / 数据管理器 / 运行时管理器（含存档）与判定器、效果执行器（2.2.0 起，命名空间 `Ale.Quest`） | 引用 `Ale.Toolkit.Runtime` + `Ale.Condition.Core` + `Ale.Effect.Core` |
+| `Ale.UiMark.Runtime` | UI 打点 · 打点组件 `UiMarker`、触发源、上报口 `UiMarks`（2.4.0 起，命名空间 `Ale.UiMark`） | 引用 `Ale.GameplayTags.Runtime`（只为 key 的标签下拉） |
 
-依赖方向单向：宿主插件 → `Ale.Toolkit.*` / `Ale.Modifier.*` / `Ale.GameplayTags.*` / `Ale.Condition.*` / `Ale.Effect.*`，本包不反向引用任何宿主插件。各子系统命名空间独立（`Ale.Modifier` / `Ale.GameplayTags` / `Ale.Condition` / `Ale.Effect`）；`Ale.Modifier.Core`、`Ale.GameplayTags.Core`、`Ale.Condition.Core` 三者互不引用，`Ale.GameplayTags.Condition` 与 `Ale.Effect.Core` 是汇合点（层次：标签 < 条件 < 效果）。1.10.0 起 `Ale.Effect.Runtime` 引用 `Ale.Toolkit.Runtime`（效果库需要属性系统）与 `Ale.GameplayTags.Runtime`，`Ale.Effect.Editor` 引用 `Ale.Toolkit.Editor` / `Ale.GameplayTags.Editor`；`Ale.Toolkit.*` 不反向引用任何子系统，各 `*.Core` 仍引擎无关、无环。2.2.0 起新增 `Ale.Quest.Runtime`（命名空间 `Ale.Quest`），引用 `Ale.Toolkit.Runtime` / `Ale.Condition.Core` / `Ale.Effect.Core`，不被任何子系统引用。
+依赖方向单向：宿主插件 → `Ale.Toolkit.*` / `Ale.Modifier.*` / `Ale.GameplayTags.*` / `Ale.Condition.*` / `Ale.Effect.*`，本包不反向引用任何宿主插件。各子系统命名空间独立（`Ale.Modifier` / `Ale.GameplayTags` / `Ale.Condition` / `Ale.Effect`）；`Ale.Modifier.Core`、`Ale.GameplayTags.Core`、`Ale.Condition.Core` 三者互不引用，`Ale.GameplayTags.Condition` 与 `Ale.Effect.Core` 是汇合点（层次：标签 < 条件 < 效果）。1.10.0 起 `Ale.Effect.Runtime` 引用 `Ale.Toolkit.Runtime`（效果库需要属性系统）与 `Ale.GameplayTags.Runtime`，`Ale.Effect.Editor` 引用 `Ale.Toolkit.Editor` / `Ale.GameplayTags.Editor`；`Ale.Toolkit.*` 不反向引用任何子系统，各 `*.Core` 仍引擎无关、无环。2.2.0 起新增 `Ale.Quest.Runtime`（命名空间 `Ale.Quest`），引用 `Ale.Toolkit.Runtime` / `Ale.Condition.Core` / `Ale.Effect.Core`，不被任何子系统引用。2.4.0 起新增 `Ale.UiMark.Runtime`（命名空间 `Ale.UiMark`），只引用 `Ale.GameplayTags.Runtime`。
 
 ---
 
@@ -460,6 +462,21 @@ qm.MarkDirty();   // 相关事件（时段、剧情、仓库……）发生时�
   手动接取 / 交付用 `TryAccept` / `TryTurnIn`；`SetState` 强制设置（不检查条件、不执行阶段效果，照常发事件；设回 Locked / Available 时目标计数清零）。进入 Active / Completed / TurnedIn 时先发 `OnQuestStateChanged`，再执行对应阶段的效果组。需要同步结果时可直接调 `ProcessDirty()`。
 - **存档**：实现 `ISaveableRuntime<QuestSaveData>`（`QuestSaveData.quests` = 全部离开初始态的任务进度）。读档与 `ResetAll()` 后置脏，下一帧按当前条件追上。
 - **判定器 / 效果**：`Quest.IsState(questId, state)`、`Quest.ObjectiveDone(questId, objectiveId)`、`Quest.SetState(questId, state)`；`state` 参数是下拉，存 `EQuestState` 的值（Locked = 0 … TurnedIn = 4）。
+
+### UI 打点 · UI Mark
+
+记录「某个 UI 时机发生过」的上报件（命名空间 `Ale.UiMark`，程序集 `Ale.UiMark.Runtime`，2.4.0 起）。本包只管「什么时候上报什么 key」；记几次、进不进存档、上报后触发什么，由宿主订阅后决定。
+
+```csharp
+UiMarks.IsGameRunning = () => myGame.InGame;   // 宿主告知是否在游戏进行中（标题界面、读档初始化时返回 false）；未接线视为进行中
+UiMarks.Reported += key => myRecord.Mark(key);  // 宿主记录
+UiMarks.Report("UI.View.SomeWindow");           // 「代码」触发源：没有合适挂点的插件回调里直接上报
+```
+
+- **`UiMarker` 组件**：配 key（字符串，或用 GameplayTag 下拉选，两种文本相同）、「只在游戏进行中」过滤（默认开）与触发源列表（`[SerializeReference]`，任一个触发就上报）。
+- **触发源「激活状态」`UiMarkActiveTrigger`**：盯 `target` 的 activeInHierarchy，由假变真（`whenActivated` 不勾则由真变假）时触发。组件启用时记下当前状态作为基线、只认之后的变化，所以预制体加载、对象池复用不会误报。目标可以是别的物体（如插件窗口的内容根），不能是组件所在物体或它的父级（那时组件自己停了，看不到变化）。
+- 本版只有「激活状态」与「代码」两种触发源、一项过滤；生命周期 / UnityEvent / 动画状态触发源与只记一次、冷却等过滤等有使用者时再加。
+- 示例：仓库里的 `Assets/Demo/UiMark/UiMarkDemo.unity`。
 
 ### 编辑器框架
 
