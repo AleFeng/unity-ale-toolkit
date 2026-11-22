@@ -6,6 +6,20 @@
 
 > 由来：本包自 `com.ale.inventory` 1.8.0 拆分而来。原先埋在库存系统里的通用能力被抽出，使其可被更多插件复用（例如后续的角色系统）。拆分过程中**导出格式与序列化结构不变**，类型的命名空间由 `Ale.Inventory.*` 改为 `Ale.Toolkit.*`。
 
+## [2.2.0] - 2026-11-22
+
+**新增任务系统 `Ale.Quest`。** 条件与效果两个系统已经能表达「满足什么」和「做什么」，但「一组条件何时生效、生效后推进到哪一步、进度怎么存档」每个宿主都得自己写一遍状态机。本版把这一层收进 toolkit，与 Condition / Effect 同仓，判定器键与效果键不会和宿主错配。**纯新增，无破坏性变更。**
+
+### 新增
+
+- **程序集 `Ale.Quest.Runtime`**（`Runtime/Quest/`，命名空间 `Ale.Quest`），引用 `Ale.Toolkit.Runtime` / `Ale.Condition.Core` / `Ale.Effect.Core`。
+- **数据**：`QuestDefinition`（id / 模板 / 分组标签 / 显示名 / 描述 / 图标 / `visibleCondition` / `hiddenInUiList` / `acceptCondition` / `autoAccept` / `autoTurnIn` / 目标 / 分阶段效果 / 自定义属性）、`QuestObjective`（`requiredCount` ≤ 1 为布尔型，> 1 为计数型，按 `counterKey` 累加；`optional` 不参与完成判定）、`QuestTemplate`、`QuestGroupTag`、任务库 `QuestDatabase`（`Create > Ale > Quest > Quest Database`，带校验）与跨库查询 `QuestDataManager`。效果组的 phase 取 `QuestPhases.OnAccept` / `OnComplete` / `OnTurnIn`，空 phase 归一为 `OnComplete`（`EffectRunner` 把空 phase 当通配）。
+- **运行时 `QuestRuntimeManager`**（MonoBehaviour 单例）：五态状态机 Locked → Available → Active → Completed → TurnedIn；`MarkDirty()` 置脏后在 LateUpdate 统一重算到稳定，状态变化本身再置脏（任务链），重算中的再次调用只置脏，每帧最多 `MaxPassesPerFrame`（32）轮；`TryAccept` / `TryTurnIn` / 强制设置 `SetState` / 计数上报 `ReportCounter`；事件 `OnQuestStateChanged`（先发事件，再执行阶段效果）。条件与效果的上下文、注册表由宿主接线。
+- **存档**：`QuestRuntimeManager` 实现 `ISaveableRuntime<QuestSaveData>`，`QuestSaveData.quests` 为全部离开初始态的任务进度（`QuestProgress`：状态 + 各目标计数）；读档与重置后置脏，下一帧按当前条件追上。
+- **判定器** `Quest.IsState(questId, state)`、`Quest.ObjectiveDone(questId, objectiveId)`（读上下文的 `IQuestStateSource`）与**效果** `Quest.SetState(questId, state)`（经上下文的 `IQuestStateSink`），均随反射自动注册。
+- 测试 `QuestRuntimeTests`（9 条）：状态机全部转移、自动接取与自动交付、经 `Quest.IsState` 的任务链、布尔型与计数型目标、阶段效果、强制设置、存档往返（深拷贝 / 覆盖语义 / 不发事件），以及效果互相改状态时的轮数上限。
+- 本版不含任务编辑器窗口：任务数据通常由宿主的配置表导入。
+
 ## [2.1.0] - 2026-11-19
 
 **排序整理栏的升降序只管主条件，初始方向取配置。** 此前列表接了 `UiwSortToolbar` 时，主条件和全部整理优先级（tiebreaker）一律跟随排序栏的方向，排序栏又固定从降序开始：配了「部位升序 → 品质降序 → 名称升序」的列表，排出来部位、名称都是倒的，「各条件方向不同」的整理规则表达不出来。

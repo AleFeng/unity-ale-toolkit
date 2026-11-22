@@ -16,7 +16,8 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Ale.Condition.Runtime",
-        "Ale.Condition.Editor"
+        "Ale.Condition.Editor",
+        "Ale.Quest.Runtime"
     ],
     "includePlatforms": [
         "Editor"

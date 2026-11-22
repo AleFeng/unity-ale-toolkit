@@ -14,7 +14,7 @@ Unity プラグイン開発向けの**汎用基盤ライブラリ**です。特�
 - [アセンブリ](#アセンブリ)
 - [使い方と主要 API](#使い方と主要-api)
   - [属性システム](#属性システム) · [ソート](#ソート) · [UI](#ui) · [オブジェクトプール](#オブジェクトプール) · [Tween（中央イージング）](#tween中央イージング)
-  - [属性モディファイア](#属性モディファイア) · [タグシステム · GameplayTag System](#タグシステム--gameplaytag-system) · [条件システム · Condition System](#条件システム--condition-system) · [効果システム · Effect System](#効果システム--effect-system)
+  - [属性モディファイア](#属性モディファイア) · [タグシステム · GameplayTag System](#タグシステム--gameplaytag-system) · [条件システム · Condition System](#条件システム--condition-system) · [効果システム · Effect System](#効果システム--effect-system) · [クエストシステム · Quest System](#クエストシステム--quest-system)
   - [エディター基盤](#エディター基盤) · [エディター多言語](#エディター多言語) · [オプション依存のサポート層](#オプション依存のサポート層) · [エディタ入口とグローバル設定](#エディタ入口とグローバル設定) · [汎用ツールウィンドウ](#汎用ツールウィンドウ)
 - [ライセンス](#ライセンス)
 
@@ -33,6 +33,7 @@ Unity プラグイン開発向けの**汎用基盤ライブラリ**です。特�
 | **タグシステム（GameplayTag System）** | UE GameplayTag 流の階層タグ：`GameplayTag`（`Status.Debuff.Mental`、子孫を持てば祖先にマッチ）、設定側コンテナ `GameplayTagContainer`、ランタイムのカウントコンテナ `GameplayTagCountContainer`、タグ要件 `GameplayTagRequirements`、参考用レジストリ + タグ表アセット + エディターのタグツリードロップダウン；条件ブリッジ `Condition.HasGameplayTag` / `Condition.GameplayTags` |
 | **条件システム（Condition System）** | データ駆動の二段 AND/OR 条件：`ConditionExpression` フィールドを宣言するだけで Inspector 内にインラインで設定；上位が実装する `[ConditionEvaluator]` 判定器が自動的に発見され、既製の比較記号キットと判定コンテキストをそのまま再利用できます。エンジン非依存の Core はサーバーサイドでも動作可能。**1.12.0 から**、すべての上位システムが共用する条件ライブラリ `ConditionDatabase`（条件エントリは表示名 / 説明 / アイコン、テンプレート駆動のカスタム属性、そして式を持つ）と Condition Editor が付属し、条件を id でシステム横断に参照できます |
 | **効果システム（Effect System）** | UE5 GAS `GameplayEffect` 流の完全な効果システム：`EffectDefinition`（持続ポリシー / 周期 / スタック / タグ / 適用条件と確率 / モディファイア / フェーズ別実行 / キュー）+ ランタイムの `EffectContainer`（適用パイプライン、Tick、抑制、免疫、タグ指定除去、集約、セーブ）；実行層は従来どおりデータ駆動のフェーズグループ + 各項目にオプションの条件ゲートで、上位が実装する `[EffectExecutor]` 実行器が自動的に発見されます。エンジン非依存の Core；**1.10.0 から**すべての上位システムが共用する効果ライブラリ `EffectDatabase`（効果エントリ = 表示名 / 説明 / アイコン + テンプレート駆動のカスタム属性 + GAS 定義；テンプレート / ゲームプレイタグ / 列挙）と Effect Editor を同梱し、上位システムは効果 id の参照リスト + ジャンプボタンのみを保持 |
+| **クエストシステム（Quest System）** | 2.2.0 から。クエスト定義（表示名 / 説明 / アイコン + テンプレート駆動のカスタム属性 + 解放・受注条件 + 目標 + 段階別の効果）とクエストデータベース `QuestDatabase`。ランタイム `QuestRuntimeManager` が五状態のステートマシン（Locked → Available → Active → Completed → TurnedIn）を進め、ダーティ化の後にまとめて再計算し、自動受注 / 自動報告・カウント型目標・セーブに対応。判定器 `Quest.IsState` / `Quest.ObjectiveDone` と効果 `Quest.SetState` を同梱 |
 | **エディター基盤** | 三列レイアウトのタブ基底クラス、データベースウィンドウのシェル基底クラス、マスターリストパネル、エンティティリストパネル、ツールウィンドウ基底クラス。いずれもデータベース型についてジェネリック化されています |
 | **エディター多言語** | 中文 / English / 日本語 の三言語サービス。中国語原文をキーとし、訳文が無い場合は自動的にフォールバックします |
 | **オプション依存のサポート層** | TextMeshPro（`ATK_TMP`）、Unity Localization（`ATK_LOCALIZATION`）、Addressables（`ATK_ADDRESSABLE`）のマクロ切り替えとアダプター |
@@ -64,8 +65,9 @@ Unity プラグイン開発向けの**汎用基盤ライブラリ**です。特�
 | `Ale.Effect.Core` | 効果システム · エンジン非依存モデル（`EffectDefinition` / `EffectExpression`）/ ランタイムコンテナ `EffectContainer` / 実行ランナー / 登録とリフレクション発見 / JSON（`noEngineReferences`） | `Ale.Condition.Core` + `Ale.GameplayTags.Core` + `Ale.Modifier.Core` + Newtonsoft を参照 |
 | `Ale.Effect.Runtime` | 効果システム · Unity ブリッジ：共用の効果ライブラリ `EffectDatabase`（エントリ / テンプレート / ゲームプレイタグ / 列挙）+ `EffectDataManager` + `EffectConfigSerializer`（JSON / バイナリ）、`EffectAsset` / `EffectDefinitionAsset`、起動ブートストラップ（リセット + 加算） | `Ale.Toolkit.Runtime` + `Ale.GameplayTags.Runtime` を参照（1.10.0 から） |
 | `Ale.Effect.Editor` | 効果システム · Effect Editor（効果 / テンプレート / タグ / 列挙）、効果カタログ `EffectEditorCatalog`、ホスト向け参照リストドロワー `EditorEffectRefListDrawer`、定義 / 振幅 / モディファイア / 式のドロワー、属性 id カタログ provider、ウェルカムウィンドウ | `Ale.Toolkit.Editor` + `Ale.GameplayTags.Editor` を参照（1.10.0 から） |
+| `Ale.Quest.Runtime` | クエストシステム · クエスト定義 / データベース / データマネージャー / ランタイムマネージャー（セーブ込み）と判定器・効果実行器（2.2.0 から、名前空間 `Ale.Quest`） | `Ale.Toolkit.Runtime` + `Ale.Condition.Core` + `Ale.Effect.Core` を参照 |
 
-依存の向きは一方向です：ホストプラグイン → `Ale.Toolkit.*` / `Ale.Modifier.*` / `Ale.GameplayTags.*` / `Ale.Condition.*` / `Ale.Effect.*`。本パッケージがホストプラグインを逆参照することはありません。各サブシステムは名前空間が独立しており（`Ale.Modifier` / `Ale.GameplayTags` / `Ale.Condition` / `Ale.Effect`）、`Ale.Modifier.Core`・`Ale.GameplayTags.Core`・`Ale.Condition.Core` の 3 つは互いに参照せず、`Ale.GameplayTags.Condition` と `Ale.Effect.Core` が合流点です（階層：タグ < 条件 < 効果）。1.10.0 から `Ale.Effect.Runtime` は `Ale.Toolkit.Runtime`（効果ライブラリが属性システムを必要とするため）と `Ale.GameplayTags.Runtime` を、`Ale.Effect.Editor` は `Ale.Toolkit.Editor` / `Ale.GameplayTags.Editor` を参照します。`Ale.Toolkit.*` がサブシステムを逆参照することはなく、各 `*.Core` は引き続きエンジン非依存で、循環はありません。
+依存の向きは一方向です：ホストプラグイン → `Ale.Toolkit.*` / `Ale.Modifier.*` / `Ale.GameplayTags.*` / `Ale.Condition.*` / `Ale.Effect.*`。本パッケージがホストプラグインを逆参照することはありません。各サブシステムは名前空間が独立しており（`Ale.Modifier` / `Ale.GameplayTags` / `Ale.Condition` / `Ale.Effect`）、`Ale.Modifier.Core`・`Ale.GameplayTags.Core`・`Ale.Condition.Core` の 3 つは互いに参照せず、`Ale.GameplayTags.Condition` と `Ale.Effect.Core` が合流点です（階層：タグ < 条件 < 効果）。1.10.0 から `Ale.Effect.Runtime` は `Ale.Toolkit.Runtime`（効果ライブラリが属性システムを必要とするため）と `Ale.GameplayTags.Runtime` を、`Ale.Effect.Editor` は `Ale.Toolkit.Editor` / `Ale.GameplayTags.Editor` を参照します。`Ale.Toolkit.*` がサブシステムを逆参照することはなく、各 `*.Core` は引き続きエンジン非依存で、循環はありません。2.2.0 から `Ale.Quest.Runtime`（名前空間 `Ale.Quest`）が加わり、`Ale.Toolkit.Runtime` / `Ale.Condition.Core` / `Ale.Effect.Core` を参照します。他のサブシステムからは参照されません。
 
 ---
 
@@ -436,6 +438,27 @@ EffectDataManager.Instance.LoadFromBinary(bytes);            // または Effect
 - **ホスト側の組み込み**（Inspector に 1 行）：`EditorEffectRefListDrawer.Draw(ctx, skill.onUseEffectRefs, drag, "使用時に適用する効果", "効果")`——カタログメニュー（`EffectEditorCatalog`、データベース別にグループ化）、ドラッグ並べ替え、「開く」ジャンプ、「（未検出）」表示（ブロックしない）、自由入力。属性 id の候補は `EffectDefinitionDrawerHooks.RegisterAttributeProvider(IEffectAttributeCatalogProvider)` で登録（システム名でグループ化したドロップダウン）、ホスト独自のタグカタログは `GameplayTagEditorCatalog.RegisterProvider` で提供します。
 
 > **UE5 GAS との対応**：`EffectDefinition` ≙ GameplayEffect（Duration / Period / Stacking / Tags / Modifiers / Executions / Cues）、`EffectContainer` ≙ AbilitySystemComponent のアクティブ効果とタグの部分、`EffectExpression` + `[EffectExecutor]` ≙ Executions。未実装：カーブテーブルの振幅、非スナップショットの属性キャプチャ（振幅は適用 / スタック時にスナップショット）、ネットワーク複製。**モディファイアは「値」を、実行器は「事」を、コンテナは「寿命」を管理します。**
+
+### クエストシステム · Quest System
+
+クエストのデータとステートマシン（名前空間 `Ale.Quest`、アセンブリ `Ale.Quest.Runtime`、2.2.0 から）。クエスト自体は資源を生みません。条件の組を他所から参照できる状態にまとめ、状態が変わったときに効果を実行します。条件と効果は上の二つのシステムをそのまま使います。
+
+- **データ**：`QuestDatabase`（`Create > Ale > Quest > Quest Database`）にクエストテンプレート・グループタグ・`QuestDefinition` を収めます。クエストのフィールド：`visibleCondition`（Locked → Available の関門）、`acceptCondition`、`autoAccept` / `autoTurnIn`、`hiddenInUiList`（クエスト画面の一覧だけに効き、ステートマシンには影響しない）、`objectives`、`effects`（グループの phase は `QuestPhases.OnAccept` / `OnComplete` / `OnTurnIn`、空の phase は `OnComplete` に正規化）。目標は `requiredCount` ≤ 1 ならブール型：クエスト進行中に条件を満たせば達成し、以後戻りません。> 1 ならカウント型：`ReportCounter(counterKey, n)` で加算し、報告時に `completeCondition` を満たしたときだけ数え、満了で達成。`optional` の目標は完了判定に含めません。エディターウィンドウはありません。クエストデータは通常ホストの設定表から取り込みます。
+- **ランタイム**：
+
+```csharp
+QuestDataManager.Instance.Register(questDb);
+var qm = QuestRuntimeManager.Instance;                // シーンに一つ置く（MonoBehaviour シングルトン）
+qm.ConditionContext = ctx;  qm.EffectContext = ctx;    // ホスト側の配線：条件評価 / 効果実行のコンテキスト
+ctx.RegisterService<IQuestStateSource>(qm);           // Quest.IsState / Quest.ObjectiveDone が読む
+ctx.RegisterService<IQuestStateSink>(qm);             // Quest.SetState が書く
+qm.OnQuestStateChanged += (id, from, to) => { /* クエスト画面を更新 */ };
+qm.MarkDirty();   // 関連イベント（時間帯・ストーリー・インベントリ…）でダーティ化。LateUpdate が安定するまで再計算（1 フレーム最大 MaxPassesPerFrame 回）
+```
+
+  手動の受注 / 報告は `TryAccept` / `TryTurnIn`。`SetState` は強制設定（条件を見ず、段階の効果も実行しないが、イベントは発行。Locked / Available に戻すと目標カウントをリセット）。Active / Completed / TurnedIn に入るとき、先に `OnQuestStateChanged` を発行し、その後で該当段階の効果グループを実行します。結果を同期的に得たいときは `ProcessDirty()` を直接呼べます。
+- **セーブ**：`ISaveableRuntime<QuestSaveData>` を実装（`QuestSaveData.quests` = 初期状態を離れた全クエストの進行）。ロードと `ResetAll()` の後はダーティ化し、次のフレームで現在の条件に追いつきます。
+- **判定器 / 効果**：`Quest.IsState(questId, state)`、`Quest.ObjectiveDone(questId, objectiveId)`、`Quest.SetState(questId, state)`。`state` はドロップダウンで、`EQuestState` の値（Locked = 0 … TurnedIn = 4）を保存します。
 
 ### エディター基盤
 

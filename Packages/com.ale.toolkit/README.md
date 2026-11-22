@@ -14,7 +14,7 @@
 - [程序集](#程序集)
 - [用法与主要 API](#用法与主要-api)
   - [属性系统](#属性系统) · [排序](#排序) · [UI](#ui) · [对象池](#对象池) · [Tween（中央缓动）](#tween中央缓动)
-  - [属性修饰器](#属性修饰器) · [标签系统 · GameplayTag System](#标签系统--gameplaytag-system) · [条件系统 · Condition System](#条件系统--condition-system) · [效果系统 · Effect System](#效果系统--effect-system)
+  - [属性修饰器](#属性修饰器) · [标签系统 · GameplayTag System](#标签系统--gameplaytag-system) · [条件系统 · Condition System](#条件系统--condition-system) · [效果系统 · Effect System](#效果系统--effect-system) · [任务系统 · Quest System](#任务系统--quest-system)
   - [编辑器框架](#编辑器框架) · [编辑器多语言](#编辑器多语言) · [可选依赖支持层](#可选依赖支持层) · [编辑器入口与全局设置](#编辑器入口与全局设置) · [通用工具窗口](#通用工具窗口)
 - [许可](#许可)
 
@@ -33,6 +33,7 @@
 | **标签系统（GameplayTag System）** | UE GameplayTag 范式的层级标签：`GameplayTag`（`Status.Debuff.Mental`，持有后代即匹配祖先）、配置容器 `GameplayTagContainer`、运行时计数容器 `GameplayTagCountContainer`、标签要求 `GameplayTagRequirements`、咨询性注册表 + 标签表资产 + 编辑器标签树下拉；条件桥 `Condition.HasGameplayTag` / `Condition.GameplayTags` |
 | **条件系统（Condition System）** | 数据驱动的两级 AND/OR 条件：声明一个 `ConditionExpression` 字段即在 Inspector 内联配置；上层实现 `[ConditionEvaluator]` 判定器被自动发现，并可直接复用现成的比较符范式与判定上下文。引擎无关 Core 可上服务端；**1.12.0 起**附带所有上层系统共用的条件库 `ConditionDatabase`（条件条目 = 显示名 / 描述 / 图标 + 模板驱动的自定义属性 + 表达式）与 Condition Editor，条件可按 id 跨系统引用 |
 | **效果系统（Effect System）** | UE5 GAS `GameplayEffect` 范式的完整效果系统：`EffectDefinition`（时长策略 / 周期 / 叠加 / 标签 / 施加条件与概率 / 修饰器 / 各阶段执行 / 线索）+ 运行时 `EffectContainer`（施加管线、Tick、抑制、免疫、按标签移除、汇流、存档）；执行层仍是数据驱动的阶段组 + 每项可选条件门控，上层实现 `[EffectExecutor]` 执行器被自动发现。引擎无关 Core；**1.10.0 起**附带所有上层系统共用的效果库 `EffectDatabase`（效果条目 = 显示名 / 描述 / 图标 + 模板驱动的自定义属性 + GAS 定义；效果模板 / Gameplay 标签 / 枚举）与 Effect Editor，上层系统只保留效果 id 引用列表 + 跳转 |
+| **任务系统（Quest System）** | 2.2.0 起。任务定义（显示名 / 描述 / 图标 + 模板驱动的自定义属性 + 解锁与接取条件 + 目标 + 分阶段效果）与任务库 `QuestDatabase`；运行时 `QuestRuntimeManager` 推进五态状态机（Locked → Available → Active → Completed → TurnedIn），置脏后统一重算，支持自动接取 / 自动交付、计数型目标与存档；附判定器 `Quest.IsState` / `Quest.ObjectiveDone` 与效果 `Quest.SetState` |
 | **编辑器框架** | 三列布局页签基类、数据库窗口外壳基类、主列表面板、实体列表面板、工具窗口基类，均对数据库类型泛型化 |
 | **编辑器多语言** | 中 / English / 日本語 三语服务，以中文原文为键，缺译文自动回退 |
 | **可选依赖支持层** | TextMeshPro（`ATK_TMP`）、Unity Localization（`ATK_LOCALIZATION`）、Addressables（`ATK_ADDRESSABLE`）的宏开关与适配 |
@@ -64,8 +65,9 @@
 | `Ale.Effect.Core` | 效果系统 · 引擎无关模型（`EffectDefinition` / `EffectExpression`）/ 运行时容器 `EffectContainer` / 执行运行器 / 注册与反射发现 / JSON（`noEngineReferences`） | 引用 `Ale.Condition.Core` + `Ale.GameplayTags.Core` + `Ale.Modifier.Core` + Newtonsoft |
 | `Ale.Effect.Runtime` | 效果系统 · Unity 桥：共用效果库 `EffectDatabase`（效果条目 / 模板 / Gameplay 标签 / 枚举）+ `EffectDataManager` + `EffectConfigSerializer`（JSON / 二进制）、`EffectAsset` / `EffectDefinitionAsset`、启动引导（清空 + 加法） | 引用 `Ale.Toolkit.Runtime` + `Ale.GameplayTags.Runtime`（1.10.0 起） |
 | `Ale.Effect.Editor` | 效果系统 · Effect Editor（效果 / 模板 / 标签 / 枚举）、效果目录 `EffectEditorCatalog`、宿主用引用列表绘制器 `EditorEffectRefListDrawer`、定义 / 幅度 / 修饰器 / 表达式绘制器、属性 id 目录 provider、欢迎窗口 | 引用 `Ale.Toolkit.Editor` + `Ale.GameplayTags.Editor`（1.10.0 起） |
+| `Ale.Quest.Runtime` | 任务系统 · 任务定义 / 任务库 / 数据管理器 / 运行时管理器（含存档）与判定器、效果执行器（2.2.0 起，命名空间 `Ale.Quest`） | 引用 `Ale.Toolkit.Runtime` + `Ale.Condition.Core` + `Ale.Effect.Core` |
 
-依赖方向单向：宿主插件 → `Ale.Toolkit.*` / `Ale.Modifier.*` / `Ale.GameplayTags.*` / `Ale.Condition.*` / `Ale.Effect.*`，本包不反向引用任何宿主插件。各子系统命名空间独立（`Ale.Modifier` / `Ale.GameplayTags` / `Ale.Condition` / `Ale.Effect`）；`Ale.Modifier.Core`、`Ale.GameplayTags.Core`、`Ale.Condition.Core` 三者互不引用，`Ale.GameplayTags.Condition` 与 `Ale.Effect.Core` 是汇合点（层次：标签 < 条件 < 效果）。1.10.0 起 `Ale.Effect.Runtime` 引用 `Ale.Toolkit.Runtime`（效果库需要属性系统）与 `Ale.GameplayTags.Runtime`，`Ale.Effect.Editor` 引用 `Ale.Toolkit.Editor` / `Ale.GameplayTags.Editor`；`Ale.Toolkit.*` 不反向引用任何子系统，各 `*.Core` 仍引擎无关、无环。
+依赖方向单向：宿主插件 → `Ale.Toolkit.*` / `Ale.Modifier.*` / `Ale.GameplayTags.*` / `Ale.Condition.*` / `Ale.Effect.*`，本包不反向引用任何宿主插件。各子系统命名空间独立（`Ale.Modifier` / `Ale.GameplayTags` / `Ale.Condition` / `Ale.Effect`）；`Ale.Modifier.Core`、`Ale.GameplayTags.Core`、`Ale.Condition.Core` 三者互不引用，`Ale.GameplayTags.Condition` 与 `Ale.Effect.Core` 是汇合点（层次：标签 < 条件 < 效果）。1.10.0 起 `Ale.Effect.Runtime` 引用 `Ale.Toolkit.Runtime`（效果库需要属性系统）与 `Ale.GameplayTags.Runtime`，`Ale.Effect.Editor` 引用 `Ale.Toolkit.Editor` / `Ale.GameplayTags.Editor`；`Ale.Toolkit.*` 不反向引用任何子系统，各 `*.Core` 仍引擎无关、无环。2.2.0 起新增 `Ale.Quest.Runtime`（命名空间 `Ale.Quest`），引用 `Ale.Toolkit.Runtime` / `Ale.Condition.Core` / `Ale.Effect.Core`，不被任何子系统引用。
 
 ---
 
@@ -437,6 +439,27 @@ EffectDataManager.Instance.LoadFromBinary(bytes);            // 或 EffectConfig
 - **宿主接入**（Inspector 一行代码）：`EditorEffectRefListDrawer.Draw(ctx, skill.onUseEffectRefs, drag, "使用时施加的效果", "效果")`——目录菜单（`EffectEditorCatalog`，按库分组）、拖拽重排、「打开」跳转、「未找到」标注（不阻断）、自由输入；属性 id 候选经 `EffectDefinitionDrawerHooks.RegisterAttributeProvider(IEffectAttributeCatalogProvider)` 登记（多系统按系统名分组下拉）；宿主自己的标签目录经 `GameplayTagEditorCatalog.RegisterProvider` 贡献。
 
 > **与 UE5 GAS 的对照**：`EffectDefinition` ≙ GameplayEffect（Duration / Period / Stacking / Tags / Modifiers / Executions / Cues），`EffectContainer` ≙ AbilitySystemComponent 的活动效果与标签部分，`EffectExpression` + `[EffectExecutor]` ≙ Executions。未做：曲线表幅度、非快照的属性捕获（幅度在施加 / 叠层时快照）、网络复制。**修饰器管「值」，执行器管「事」，容器管「生命周期」。**
+
+### 任务系统 · Quest System
+
+任务的数据与状态机（命名空间 `Ale.Quest`，程序集 `Ale.Quest.Runtime`，2.2.0 起）。任务本身不产出资源：它把一组条件打包成可被别处引用的状态，并在状态变化时执行效果。条件与效果都复用上面两个系统。
+
+- **数据**：`QuestDatabase`（`Create > Ale > Quest > Quest Database`）装任务模板、分组标签与 `QuestDefinition`。任务字段：`visibleCondition`（Locked → Available 的门）、`acceptCondition`、`autoAccept` / `autoTurnIn`、`hiddenInUiList`（只管任务界面列表，不影响状态机）、`objectives`、`effects`（组的 phase 取 `QuestPhases.OnAccept` / `OnComplete` / `OnTurnIn`，空 phase 归一为 `OnComplete`）。目标 `requiredCount` ≤ 1 为布尔型：任务进行中条件通过即达成，达成后不回退；> 1 为计数型：`ReportCounter(counterKey, n)` 累加，上报时 `completeCondition` 通过才计，计满即达成。`optional` 目标不参与完成判定。没有编辑器窗口：任务数据通常由宿主的配置表导入。
+- **运行时**：
+
+```csharp
+QuestDataManager.Instance.Register(questDb);
+var qm = QuestRuntimeManager.Instance;                // 场景里挂一个（MonoBehaviour 单例）
+qm.ConditionContext = ctx;  qm.EffectContext = ctx;    // 宿主接线：条件求值 / 效果执行用的上下文
+ctx.RegisterService<IQuestStateSource>(qm);           // Quest.IsState / Quest.ObjectiveDone 读它
+ctx.RegisterService<IQuestStateSink>(qm);             // Quest.SetState 写它
+qm.OnQuestStateChanged += (id, from, to) => { /* 刷新任务界面 */ };
+qm.MarkDirty();   // 相关事件（时段、剧情、仓库……）发生时置脏；LateUpdate 统一重算到稳定，每帧最多 MaxPassesPerFrame 轮
+```
+
+  手动接取 / 交付用 `TryAccept` / `TryTurnIn`；`SetState` 强制设置（不检查条件、不执行阶段效果，照常发事件；设回 Locked / Available 时目标计数清零）。进入 Active / Completed / TurnedIn 时先发 `OnQuestStateChanged`，再执行对应阶段的效果组。需要同步结果时可直接调 `ProcessDirty()`。
+- **存档**：实现 `ISaveableRuntime<QuestSaveData>`（`QuestSaveData.quests` = 全部离开初始态的任务进度）。读档与 `ResetAll()` 后置脏，下一帧按当前条件追上。
+- **判定器 / 效果**：`Quest.IsState(questId, state)`、`Quest.ObjectiveDone(questId, objectiveId)`、`Quest.SetState(questId, state)`；`state` 参数是下拉，存 `EQuestState` 的值（Locked = 0 … TurnedIn = 4）。
 
 ### 编辑器框架
 
