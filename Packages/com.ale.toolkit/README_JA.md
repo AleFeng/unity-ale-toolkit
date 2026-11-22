@@ -443,7 +443,7 @@ EffectDataManager.Instance.LoadFromBinary(bytes);            // または Effect
 
 クエストのデータとステートマシン（名前空間 `Ale.Quest`、アセンブリ `Ale.Quest.Runtime`、2.2.0 から）。クエスト自体は資源を生みません。条件の組を他所から参照できる状態にまとめ、状態が変わったときに効果を実行します。条件と効果は上の二つのシステムをそのまま使います。
 
-- **データ**：`QuestDatabase`（`Create > Ale > Quest > Quest Database`）にクエストテンプレート・グループタグ・`QuestDefinition` を収めます。クエストのフィールド：`visibleCondition`（Locked → Available の関門）、`acceptCondition`、`autoAccept` / `autoTurnIn`、`hiddenInUiList`（クエスト画面の一覧だけに効き、ステートマシンには影響しない）、`objectives`、`effects`（グループの phase は `QuestPhases.OnAccept` / `OnComplete` / `OnTurnIn`、空の phase は `OnComplete` に正規化）。目標は `requiredCount` ≤ 1 ならブール型：クエスト進行中に条件を満たせば達成し、以後戻りません。> 1 ならカウント型：`ReportCounter(counterKey, n)` で加算し、報告時に `completeCondition` を満たしたときだけ数え、満了で達成。`optional` の目標は完了判定に含めません。エディターウィンドウはありません。クエストデータは通常ホストの設定表から取り込みます。
+- **データ**：`QuestDatabase`（`Create > Ale > Quest > Quest Database`）にクエストテンプレート・グループタグ・`QuestDefinition` を収めます。クエストのフィールド：`visibleCondition`（Locked → Available の関門）、`acceptCondition`、`autoAccept` / `autoTurnIn`、`hiddenInUiList`（クエスト画面の一覧だけに効き、ステートマシンには影響しない）、`objectives`、`effects`（グループの phase は `QuestPhases.OnAccept` / `OnComplete` / `OnTurnIn`、空の phase は `OnComplete` に正規化）。目標は `requiredCount` ≤ 1 ならブール型：クエスト進行中に条件を満たせば達成します。報告前に戻るかどうかはクエストの `persistent`（2.3.0 から、既定はオフ）で決まり、オフなら再計算のたびに判定し直して条件を満たさなくなれば未達成に戻り、完了済みのクエストも進行中に戻って再達成時にもう一度完了します。オンなら達成後は戻りません。> 1 ならカウント型：`ReportCounter(counterKey, n)` で加算し、報告時に `completeCondition` を満たしたときだけ数え、満了で達成。`optional` の目標は完了判定に含めません。エディターウィンドウはありません。クエストデータは通常ホストの設定表から取り込みます。
 - **ランタイム**：
 
 ```csharp

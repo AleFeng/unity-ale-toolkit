@@ -167,10 +167,11 @@ namespace Ale.Toolkit.Tests
         }
 
         [Test]
-        public void BooleanObjective_Latches_OptionalIgnored_CompleteThenManualTurnIn()
+        public void Persistent_BooleanObjectiveLatches_OptionalIgnored_CompleteThenManualTurnIn()
         {
             var q = Add("q");
             q.autoAccept = true;
+            q.persistent = true;
             q.objectives.Add(Objective("o1", Flag("a")));
             q.objectives.Add(Objective("o2", Flag("never"), optional: true));
             q.effects.groups.Add(SetFlagOn(QuestPhases.OnComplete, "completed"));
@@ -190,11 +191,44 @@ namespace Ale.Toolkit.Tests
 
             _flags.SetFlag("a", false);
             _qm.MarkDirty(); _qm.ProcessDirty();
-            Assert.IsTrue(_qm.IsObjectiveDone("q", "o1"), "布尔型达成后不回退");
+            Assert.IsTrue(_qm.IsObjectiveDone("q", "o1"), "持久：布尔型达成后不回退");
+            Assert.AreEqual(EQuestState.Completed, _qm.GetState("q"), "持久：完成后不退回进行中");
 
             Assert.IsTrue(_qm.TryTurnIn("q"));
             Assert.AreEqual(EQuestState.TurnedIn, _qm.GetState("q"));
             Assert.IsTrue(_flags.HasFlag("turnedIn"));
+        }
+
+        [Test]
+        public void NotPersistent_RegressesBeforeTurnIn_RecompletesAndTurnedInStays()
+        {
+            var q = Add("q");
+            q.autoAccept = true;   // persistent 默认关
+            q.objectives.Add(Objective("o", Flag("a")));
+            q.effects.groups.Add(SetFlagOn(QuestPhases.OnAccept, "accepted"));
+            int completes = 0;
+            _qm.OnQuestStateChanged += (id, from, to) => { if (to == EQuestState.Completed) completes++; };
+
+            _flags.SetFlag("a", true);
+            _qm.MarkDirty(); _qm.ProcessDirty();
+            Assert.AreEqual(EQuestState.Completed, _qm.GetState("q"));
+            _flags.SetFlag("accepted", false);
+
+            _flags.SetFlag("a", false);
+            _qm.MarkDirty(); _qm.ProcessDirty();
+            Assert.AreEqual(EQuestState.Active, _qm.GetState("q"), "交付前条件不再满足，退回进行中");
+            Assert.IsFalse(_qm.IsObjectiveDone("q", "o"), "目标重新判为未达成");
+            Assert.IsFalse(_flags.HasFlag("accepted"), "退回进行中不重跑 onAccept");
+
+            _flags.SetFlag("a", true);
+            _qm.MarkDirty(); _qm.ProcessDirty();
+            Assert.AreEqual(EQuestState.Completed, _qm.GetState("q"));
+            Assert.AreEqual(2, completes, "再次达成重新走一遍完成");
+
+            Assert.IsTrue(_qm.TryTurnIn("q"));
+            _flags.SetFlag("a", false);
+            _qm.MarkDirty(); _qm.ProcessDirty();
+            Assert.AreEqual(EQuestState.TurnedIn, _qm.GetState("q"), "已交付不回退");
         }
 
         [Test]

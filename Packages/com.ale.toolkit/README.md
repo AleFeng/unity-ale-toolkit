@@ -444,7 +444,7 @@ EffectDataManager.Instance.LoadFromBinary(bytes);            // 或 EffectConfig
 
 任务的数据与状态机（命名空间 `Ale.Quest`，程序集 `Ale.Quest.Runtime`，2.2.0 起）。任务本身不产出资源：它把一组条件打包成可被别处引用的状态，并在状态变化时执行效果。条件与效果都复用上面两个系统。
 
-- **数据**：`QuestDatabase`（`Create > Ale > Quest > Quest Database`）装任务模板、分组标签与 `QuestDefinition`。任务字段：`visibleCondition`（Locked → Available 的门）、`acceptCondition`、`autoAccept` / `autoTurnIn`、`hiddenInUiList`（只管任务界面列表，不影响状态机）、`objectives`、`effects`（组的 phase 取 `QuestPhases.OnAccept` / `OnComplete` / `OnTurnIn`，空 phase 归一为 `OnComplete`）。目标 `requiredCount` ≤ 1 为布尔型：任务进行中条件通过即达成，达成后不回退；> 1 为计数型：`ReportCounter(counterKey, n)` 累加，上报时 `completeCondition` 通过才计，计满即达成。`optional` 目标不参与完成判定。没有编辑器窗口：任务数据通常由宿主的配置表导入。
+- **数据**：`QuestDatabase`（`Create > Ale > Quest > Quest Database`）装任务模板、分组标签与 `QuestDefinition`。任务字段：`visibleCondition`（Locked → Available 的门）、`acceptCondition`、`autoAccept` / `autoTurnIn`、`hiddenInUiList`（只管任务界面列表，不影响状态机）、`objectives`、`effects`（组的 phase 取 `QuestPhases.OnAccept` / `OnComplete` / `OnTurnIn`，空 phase 归一为 `OnComplete`）。目标 `requiredCount` ≤ 1 为布尔型：任务进行中条件通过即达成。任务的 `persistent`（2.3.0 起，默认关）决定交付前会不会回退：关时每次重算都重新判，条件不再满足就算未达成，已完成的任务退回进行中、再次达成时重新走一遍完成；开时达成后不回退。> 1 为计数型：`ReportCounter(counterKey, n)` 累加，上报时 `completeCondition` 通过才计，计满即达成。`optional` 目标不参与完成判定。没有编辑器窗口：任务数据通常由宿主的配置表导入。
 - **运行时**：
 
 ```csharp

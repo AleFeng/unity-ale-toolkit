@@ -43,7 +43,7 @@ namespace Ale.Quest
         public TextValue displayText = new TextValue();
 
         /// <summary>
-        /// 达成判定。布尔型（<see cref="requiredCount"/> ≤ 1）：任务进行中求值通过即达成；
+        /// 达成判定。布尔型（<see cref="requiredCount"/> ≤ 1）：任务进行中求值通过即达成（是否回退看 <see cref="QuestDefinition.persistent"/>）；
         /// 计数型：上报 <see cref="counterKey"/> 时求值，通过才计这一次（空 = 都算）。
         /// </summary>
         public ConditionExpression completeCondition = new ConditionExpression();
@@ -110,6 +110,13 @@ namespace Ale.Quest
 
         /// <summary>目标全达成即自动交付。</summary>
         public bool autoTurnIn;
+
+        /// <summary>
+        /// 达成后是否持久。true：布尔型目标一旦达成不再回退，任务完成后不会退回进行中。
+        /// false（默认）：交付前每次重算都重新判布尔型目标，条件不再满足就算未达成，已完成的任务退回进行中。
+        /// 计数型目标的计数只增不减，已交付的任务不再回退，都与本开关无关。
+        /// </summary>
+        public bool persistent;
 
         /// <summary>任务目标。</summary>
         public List<QuestObjective> objectives = new List<QuestObjective>();
@@ -194,6 +201,7 @@ namespace Ale.Quest
                 acceptCondition  = acceptCondition != null ? acceptCondition.Clone() : new ConditionExpression(),
                 autoAccept       = autoAccept,
                 autoTurnIn       = autoTurnIn,
+                persistent       = persistent,
                 effects          = effects != null ? effects.Clone() : new EffectExpression(),
             };
             if (objectives != null) foreach (var o in objectives) if (o != null) c.objectives.Add(o.Clone());

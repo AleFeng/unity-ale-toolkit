@@ -13,7 +13,8 @@ namespace Ale.Quest
     ///         一次重算里状态变化会再置脏（任务链），连续推进到稳定为止，每帧最多 <see cref="MaxPassesPerFrame"/> 轮，剩下的留到下一帧。</item>
     ///   <item>条件用 <see cref="ConditionContext"/> 求值，效果用 <see cref="EffectContext"/> 执行，两者都由宿主接线。
     ///         进入 Active / Completed / TurnedIn 时分别执行 <see cref="QuestPhases"/> 对应阶段的效果组。</item>
-    ///   <item>目标：布尔型在任务进行中条件通过即达成，达成后不回退；计数型经 <see cref="ReportCounter"/> 累加，计满即达成。</item>
+    ///   <item>目标：布尔型在任务进行中条件通过即达成，交付前是否会回退看 <see cref="QuestDefinition.persistent"/>；
+    ///         计数型经 <see cref="ReportCounter"/> 累加，计满即达成，计数只增不减。</item>
     ///   <item>存档实现 <see cref="ISaveableRuntime{TState}"/>；读档与重置后置脏，下一帧按当前条件追上。</item>
     /// </list>
     /// </summary>
@@ -167,16 +168,19 @@ namespace Ale.Quest
                 Transition(def, p, EQuestState.Available, runEffects: true);
             if (p.state == EQuestState.Available && def.autoAccept && Passes(def.acceptCondition))
                 Transition(def, p, EQuestState.Active, runEffects: true);
-            if (p.state == EQuestState.Active)
+            if (p.state == EQuestState.Active || (p.state == EQuestState.Completed && !def.persistent))
             {
                 for (int i = 0; i < def.objectives.Count; i++)
                 {
                     var o = def.objectives[i];
-                    if (!o.IsCounter && p.objectiveCounts[i] < 1 && Passes(o.completeCondition))
-                        p.objectiveCounts[i] = 1;   // 布尔型达成后不回退
+                    if (o.IsCounter || (def.persistent && p.objectiveCounts[i] >= 1)) continue;   // 持久：达成后不再判
+                    p.objectiveCounts[i] = Passes(o.completeCondition) ? 1 : 0;
                 }
-                if (AllRequiredDone(def, p))
+                bool done = AllRequiredDone(def, p);
+                if (p.state == EQuestState.Active && done)
                     Transition(def, p, EQuestState.Completed, runEffects: true);
+                else if (p.state == EQuestState.Completed && !done)
+                    Transition(def, p, EQuestState.Active, runEffects: false);   // 未持久：交付前条件不再满足，退回进行中（不重跑 onAccept）
             }
             if (p.state == EQuestState.Completed && def.autoTurnIn)
                 Transition(def, p, EQuestState.TurnedIn, runEffects: true);
