@@ -140,9 +140,9 @@ namespace Ale.Toolkit.Runtime
 
                 case EFieldType.Text:
                 {
-                    // 优先展示纯文本；为空时退回本地化引用（entryKey / tableRef）
-                    string plain = GetString(element * 3);
-                    if (!string.IsNullOrEmpty(plain)) return plain;
+                    // 优先展示当前语言的文本（无本地化时即纯文本）；都为空时退回本地化引用（entryKey / tableRef）
+                    string resolved = ResolveText(element);
+                    if (!string.IsNullOrEmpty(resolved)) return resolved;
                     string entryKey = GetString(element * 3 + 2);
                     if (!string.IsNullOrEmpty(entryKey)) return entryKey;
                     return GetString(element * 3 + 1);
@@ -165,13 +165,13 @@ namespace Ale.Toolkit.Runtime
             }
         }
 
-        /// <summary>把枚举的整数值解析为枚举项名称；无法解析时回退为整数字符串。</summary>
+        /// <summary>把枚举的整数值解析为枚举项显示名（<see cref="EnumItem.ResolveDisplayName"/>）；无法解析时回退为整数字符串。</summary>
         private string EnumValueName(int rawValue)
         {
             // 枚举类型集合由宿主插件持有（见 EnumTypeResolver）；未注入时回退整数字符串。
             var et = EnumTypeResolver.Get(enumTypeRef);
             var ei = et != null ? et.GetItemByValue(rawValue) : null;
-            return ei != null ? ei.name : rawValue.ToString();
+            return ei != null ? ei.ResolveDisplayName() : rawValue.ToString();
         }
 
         /// <summary>非破坏性读取整数后备列表（越界返回 0，不扩容，避免显示时改动数据）。</summary>

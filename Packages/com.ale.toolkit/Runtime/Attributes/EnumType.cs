@@ -66,11 +66,11 @@ namespace Ale.Toolkit.Runtime
             return null;
         }
 
-        /// <summary>按不可变值返回显示名称，未找到返回空字符串。</summary>
+        /// <summary>按不可变值返回显示名称（<see cref="EnumItem.ResolveDisplayName"/>），未找到返回空字符串。</summary>
         public string GetDisplayName(int value)
         {
             var item = GetItemByValue(value);
-            return item != null ? item.name : string.Empty;
+            return item != null ? item.ResolveDisplayName() : string.Empty;
         }
 
         /// <summary>

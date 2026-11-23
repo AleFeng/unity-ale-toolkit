@@ -6,6 +6,40 @@
 
 > 由来：本包自 `com.ale.inventory` 1.8.0 拆分而来。原先埋在库存系统里的通用能力被抽出，使其可被更多插件复用（例如后续的角色系统）。拆分过程中**导出格式与序列化结构不变**，类型的命名空间由 `Ale.Inventory.*` 改为 `Ale.Toolkit.*`。
 
+## [2.6.0] - 2026-11-23
+
+**枚举项与文字型字段的显示走本地化。** 枚举项的显示名此前恒为 `EnumItem.name`，文字型（Text）属性值经 `ToDisplayString` 显示时只取纯文本 fallback，挂了本地化引用也用不上；过滤栏的页签直接显示标签名。
+
+### 新增
+
+- `EnumItem.ResolveDisplayName()`：所属枚举类型定义了约定的文本属性「名称」（`EnumItem.DisplayNameAttrId`）且取得到文本时返回它（启用 `ATK_LOCALIZATION` 时为当前语言），否则返回 `name`。`name` 仍是数据里引用枚举项的稳定名称。
+- `UiwFilterTabBar.SetFilters` 与 `UiwVirtualListBase.ConfigureFilter` 新增可选参数 `labelOf`（标签名 → 页签显示名），不传时照旧显示标签名。
+
+### 变更
+
+- `EnumType.GetDisplayName` 与 `AttributeValue.ToDisplayString` 的枚举显示改用 `EnumItem.ResolveDisplayName()`。
+- `AttributeValue.ToDisplayString` 的 Text 分支改用 `ResolveText`（当前语言优先），都为空时仍退回本地化引用的键名。
+
+## [2.5.0] - 2026-11-23
+
+**排序栏与过滤栏的文字可挂本地化引用。** `UiwSortToolbar` 的「升序 / 降序」与 `UiwFilterTabBar` 的「全部」此前是普通字符串字段，切换语言后不变。现在改成 `TextValue`（纯文本 fallback + 可选的原生本地化引用），与 `UiwViewBase` 的列表 / 网格切换文字同一写法。
+
+**视图按当前语言取数字格式。** `UiwViewBase.GetCurrentLanguage` 原先恒为空串，多语言的 `NumberFormatConfig` 永远只用到第一套规则。
+
+### 变更
+
+- `UiwSortToolbar.ascText` / `descText`、`UiwFilterTabBar.allLabel` 由 `string` 改为 `TextValue`，默认值不变。
+- `UiwViewBase.GetCurrentLanguage` 默认返回 Unity Localization 当前选中语言的代码（启用 `ATK_LOCALIZATION` 时；否则仍为空串），子类可覆写。
+- `UiwViewBase.ResolveNumberFormatLocale` 的回退顺序与 `NumberFormatConfig.Format` 一致：同语言 → 空字符串（默认）语言 → 第一套。
+
+### 新增
+
+- `NumberFormatConfig.ResolveLocale(langCode)`：按上面的回退顺序取一套规则，供视图以外的显示（如悬停提示）使用。
+
+### 升级注意
+
+- 字段类型变了，旧版在预制体上改过的这些文字会回到默认值，需要重新填写。
+
 ## [2.4.0] - 2026-11-22
 
 **新增 UI 打点 `Ale.UiMark`。** 任务、引导常要判「某个界面 / 视图打开过」，而插件窗口往往不经界面管理器打开（常驻窗口靠动画开关、界面里的子视图），宿主没有地方统一上报。本版提供一个挂在任意物体上的打点组件，与一个代码也能用的上报口；记录（记几次、进不进存档）留给宿主。**纯新增，无破坏性变更。**

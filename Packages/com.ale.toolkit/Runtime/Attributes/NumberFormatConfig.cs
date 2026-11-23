@@ -121,14 +121,19 @@ namespace Ale.Toolkit.Runtime
             return value.ToString();
         }
 
-        private List<NumberFormatRule> FindRules(string langCode)
+        private List<NumberFormatRule> FindRules(string langCode) => ResolveLocale(langCode)?.rules;
+
+        /// <summary>
+        /// 按语言代码取一套规则：先找同语言，再找空字符串（默认）语言，都没有时取第一套；没有任何语言时返回 null。
+        /// </summary>
+        public NumberFormatLocale ResolveLocale(string langCode)
         {
-            if (locales == null) return null;
+            if (locales == null || locales.Count == 0) return null;
             foreach (var locale in locales)
-                if (locale.languageCode == langCode) return locale.rules;
+                if (locale.languageCode == langCode) return locale;
             foreach (var locale in locales)
-                if (string.IsNullOrEmpty(locale.languageCode)) return locale.rules;
-            return null;
+                if (string.IsNullOrEmpty(locale.languageCode)) return locale;
+            return locales[0];
         }
 
         public NumberFormatConfig Clone()

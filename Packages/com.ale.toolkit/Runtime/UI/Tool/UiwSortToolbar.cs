@@ -28,9 +28,9 @@ namespace Ale.Toolkit.Runtime.UI
         [Tooltip("自动整理按钮。")]
         public Button        autoSortButton;
         [Tooltip("升序显示文本。")]
-        public string        ascText  = "升序";
+        public TextValue     ascText  = new TextValue("升序");
         [Tooltip("降序显示文本。")]
-        public string        descText = "降序";
+        public TextValue     descText = new TextValue("降序");
 
         /// <summary>排序条件 / 方向变化事件。参数为（下拉下标, 是否升序）。</summary>
         public event Action<int, bool> OnSortChanged;
@@ -143,7 +143,7 @@ namespace Ale.Toolkit.Runtime.UI
 
         private void UpdateDirectionLabel()
         {
-            if (sortDirectionLabel) sortDirectionLabel.text = _ascending ? ascText : descText;
+            if (sortDirectionLabel) sortDirectionLabel.text = (_ascending ? ascText : descText).ResolveText();
         }
     }
 }

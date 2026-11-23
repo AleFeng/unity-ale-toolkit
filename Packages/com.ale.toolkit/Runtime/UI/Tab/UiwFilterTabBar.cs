@@ -24,7 +24,7 @@ namespace Ale.Toolkit.Runtime.UI
         [Tooltip("过滤按钮 Prefab（含 Text/TMP_Text 子节点显示标签名）。")]
         public Button    filterButtonPrefab;
         [Tooltip("「全部」按钮显示名。")]
-        public string    allLabel = "全部";
+        public TextValue allLabel = new TextValue("全部");
         [Tooltip("选中时按钮 normalColor。")]
         public Color     activeColor   = new Color(1.00f, 0.85f, 0.30f, 1.00f);
         [Tooltip("未选中时按钮 normalColor。")]
@@ -50,17 +50,20 @@ namespace Ale.Toolkit.Runtime.UI
         /// <param name="tagNames">过滤标签名列表。</param>
         /// <param name="showAll">是否显示「全部」页签。false = 不显示，默认选中第一个标签。</param>
         /// <param name="autoApply">是否在重建后立即按默认选中项触发一次 <see cref="OnFilterChanged"/>。</param>
-        public void SetFilters(IReadOnlyList<string> tagNames, bool showAll = true, bool autoApply = true)
+        /// <param name="labelOf">标签名 → 页签显示名（如功能标签的本地化显示名）；为 null 或返回空时直接显示标签名。</param>
+        public void SetFilters(IReadOnlyList<string> tagNames, bool showAll = true, bool autoApply = true,
+            Func<string, string> labelOf = null)
         {
             _tagValues.Clear();
             _tagLabels.Clear();
 
-            if (showAll) { _tagValues.Add(null); _tagLabels.Add(allLabel); }
+            if (showAll) { _tagValues.Add(null); _tagLabels.Add(allLabel.ResolveText()); }
             if (tagNames != null)
                 foreach (var tag in tagNames)
                 {
                     _tagValues.Add(tag);
-                    _tagLabels.Add(tag);
+                    string label = labelOf?.Invoke(tag);
+                    _tagLabels.Add(string.IsNullOrEmpty(label) ? tag : label);
                 }
 
             _tabStrip.Configure(filterButtonPrefab, filterContainer, BindButton,

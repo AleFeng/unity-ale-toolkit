@@ -47,6 +47,24 @@ namespace Ale.Toolkit.Runtime
         /// <summary>不可变整数值访问器（与字段 <see cref="value"/> 区分，供编辑器使用）。</summary>
         public int Value => value;
 
+        /// <summary>显示名的约定属性 ID：所属枚举类型定义了这个 <see cref="EFieldType.Text"/> 属性时，显示名取它（可本地化）。</summary>
+        public const string DisplayNameAttrId = "名称";
+
+        /// <summary>
+        /// 解析显示名：带 <see cref="DisplayNameAttrId"/> 文本属性且取得到非空文本时返回它（启用 ATK_LOCALIZATION 时为当前语言），
+        /// 否则返回 <see cref="name"/>。<see cref="name"/> 仍是数据里引用枚举项的稳定名称，不随语言变化。
+        /// </summary>
+        public string ResolveDisplayName()
+        {
+            var av = GetEntry(DisplayNameAttrId)?.value;
+            if (av != null && av.Type == EFieldType.Text)
+            {
+                string text = av.ResolveText();
+                if (!string.IsNullOrEmpty(text)) return text;
+            }
+            return name;
+        }
+
         public EnumItem Clone()
         {
             var clone = new EnumItem(name, value);

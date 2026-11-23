@@ -300,11 +300,12 @@ namespace Ale.Toolkit.Runtime.UI
         /// <paramref name="predicate"/>(data, 主页签token, 副页签token) 返回是否保留（token 为 null 表示「全部」，谓词内自行放行）。
         /// </summary>
         public void ConfigureFilter(Func<TData, string, string, bool> predicate,
-            IReadOnlyList<string> primaryTokens, IReadOnlyList<string> secondaryTokens = null, bool showAll = true)
+            IReadOnlyList<string> primaryTokens, IReadOnlyList<string> secondaryTokens = null, bool showAll = true,
+            Func<string, string> labelOf = null)
         {
             _filterPredicate = predicate;
-            if (filterBar)          filterBar.SetFilters(primaryTokens, showAll, autoApply: false);
-            if (secondaryFilterBar) secondaryFilterBar.SetFilters(secondaryTokens, showAll, autoApply: false);
+            if (filterBar)          filterBar.SetFilters(primaryTokens, showAll, autoApply: false, labelOf);
+            if (secondaryFilterBar) secondaryFilterBar.SetFilters(secondaryTokens, showAll, autoApply: false, labelOf);
         }
 
         /// <summary>设置额外过滤谓词（搜索 / 分组组件等，视图自管其状态）；传 null 清除。<paramref name="refresh"/> 决定是否立即重排显示。</summary>

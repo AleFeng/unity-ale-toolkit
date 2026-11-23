@@ -175,21 +175,23 @@ namespace Ale.Toolkit.Runtime.UI
         #endregion
 
         #region 数字格式
-        /// <summary>当前语言代码（可在子类覆写以对接本地化）；默认空，命中回退语言。</summary>
-        protected virtual string GetCurrentLanguage() => string.Empty;
+        /// <summary>
+        /// 当前语言代码（可在子类覆写）。启用 <c>ATK_LOCALIZATION</c> 时取 Unity Localization 当前选中的语言（如 <c>zh-Hans</c>、<c>en</c>），否则为空（命中默认语言）。
+        /// </summary>
+        protected virtual string GetCurrentLanguage()
+        {
+#if ATK_LOCALIZATION
+            return UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocale?.Identifier.Code ?? string.Empty;
+#else
+            return string.Empty;
+#endif
+        }
 
         /// <summary>
-        /// 从 <see cref="NumberFormatConfig"/> 中按当前语言代码解析对应的 <see cref="NumberFormatLocale"/>。
-        /// 未命中回退首个；config 为 null 或无语言时返回 null。
+        /// 从 <see cref="NumberFormatConfig"/> 中按当前语言代码解析对应的 <see cref="NumberFormatLocale"/>
+        /// （同语言 → 默认语言 → 第一套，见 <see cref="NumberFormatConfig.ResolveLocale"/>）；config 为 null 或无语言时返回 null。
         /// </summary>
-        protected NumberFormatLocale ResolveNumberFormatLocale(NumberFormatConfig config)
-        {
-            if (config == null || config.locales == null || config.locales.Count == 0) return null;
-            string lang = GetCurrentLanguage();
-            foreach (var locale in config.locales)
-                if (locale.languageCode == lang) return locale;
-            return config.locales[0];
-        }
+        protected NumberFormatLocale ResolveNumberFormatLocale(NumberFormatConfig config) => config?.ResolveLocale(GetCurrentLanguage());
         #endregion
     }
 }
