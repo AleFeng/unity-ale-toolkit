@@ -18,7 +18,10 @@
         "Ale.Condition.Runtime",
         "Ale.Condition.Editor",
         "Ale.Quest.Runtime",
-        "Ale.UiMark.Runtime"
+        "Ale.UiMark.Runtime",
+        "Ale.Toolkit.UI.Localization",
+        "Unity.TextMeshPro",
+        "Unity.Localization"
     ],
     "includePlatforms": [
         "Editor"

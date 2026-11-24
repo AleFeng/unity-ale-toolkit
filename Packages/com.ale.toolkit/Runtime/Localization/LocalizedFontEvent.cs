@@ -31,18 +31,22 @@ namespace Ale.Toolkit.Runtime.UI
     /// 用于本地化 TextMeshPro 字体资源的事件组件。
     /// 挂载在面板根节点，自动管理根节点及所有子节点的 TMP_Text 字体替换，
     /// 并与子节点的 <see cref="LocalizedTextEvent"/> 联动，避免语言切换时出现缺字。
-    /// <para>参考 Fs.GameFramework.Common.LocalizationSystem.LocalizeTmpFontEvent，
-    /// 针对本工具包简化（不支持嵌套 FontEvent 子树排除）。</para>
+    /// <para>子节点上另有字体事件时，那棵子树归它管（嵌套排除）。
+    /// 勾选 <c>onlyUpdateDrivenText</c> 时只改 LocalizedTextEvent 驱动的文本，其余文本保持预制体里的字体与材质。</para>
+    /// <para>参考 Fs.GameFramework.Common.LocalizationSystem.LocalizeTmpFontEvent。</para>
     /// </summary>
     [AddComponentMenu("Ale Toolkit/Localization/Localized Font Event")]
     [DisallowMultipleComponent]
     public class LocalizedFontEvent
         : LocalizedAssetEvent<TMP_FontAsset, LocalizedTmpFont, UnityEvent<TMP_FontAsset>>
     {
-        [SerializeField, Tooltip("受控的 TMP_Text 组件列表（自动扫描子节点）。")]
+        [SerializeField, Tooltip("只改 LocalizedTextEvent 驱动的文本的字体与材质。不勾（默认）时，没挂文本事件的文本（代码写入的日期、数值等）也跟着语言换字体。")]
+        private bool onlyUpdateDrivenText;
+
+        [SerializeField, Tooltip("受控的 TMP_Text 组件列表（自动扫描子节点，不含嵌套字体事件的子树）。")]
         private List<TMP_Text> texts;
 
-        [SerializeField, Tooltip("受控的 LocalizedTextEvent 组件列表（自动扫描子节点）。")]
+        [SerializeField, Tooltip("受控的 LocalizedTextEvent 组件列表（自动扫描子节点，不含嵌套字体事件的子树）。")]
         private List<LocalizedTextEvent> textEvents;
 
         [Header("Font Material")]
@@ -75,7 +79,7 @@ namespace Ale.Toolkit.Runtime.UI
         {
             if (textEvents == null) return;
             foreach (var te in textEvents)
-                if (te) te.BindFontEvent(null);
+                if (te && te.FontEvent == this) te.BindFontEvent(null);
         }
 
         private void Reset()    => RefreshComponents();
@@ -116,8 +120,8 @@ namespace Ale.Toolkit.Runtime.UI
 
             if (!fontChanged && !localeChanged) return;
 
-            if (fontChanged)
-                base.UpdateAsset(asset);
+            // 换语言也派发：几种语言共用一个字体时，靠 Update Asset 事件刷新内容的监听者仍要收到通知。
+            base.UpdateAsset(asset);
 
             _fontCache      = asset;
             _localeCodeMark = localeCode;
@@ -130,7 +134,14 @@ namespace Ale.Toolkit.Runtime.UI
                 // 被驱动文本：已加载的先清空再换字体，然后触发文本事件刷新内容。
                 foreach (var te in textEvents)
                 {
-                    if (!te || !te.enabled) continue;
+                    if (!te) continue;
+
+                    // 被禁用的文本事件（如确认框显示原文时）、没有引用的不刷新内容，但字体也要换成当前语言的，否则原文可能缺字。
+                    if (!te.enabled || te.StringReference == null)
+                    {
+                        ApplyFontTo(te.Text);
+                        continue;
+                    }
 
                     if (te.IsLoadingDone() && te.Text)
                     {
@@ -172,7 +183,7 @@ namespace Ale.Toolkit.Runtime.UI
             {
                 if (!t) continue;
                 bool driven = textEvents != null && IsDriven(t);
-                if (driven && !includeDriven) continue;
+                if (driven ? !includeDriven : onlyUpdateDrivenText) continue;
                 t.font = _fontCache;
             }
         }
@@ -188,11 +199,12 @@ namespace Ale.Toolkit.Runtime.UI
         {
             if (!_materialCache || texts == null) return;
             foreach (var t in texts)
-                if (t) t.fontSharedMaterial = _materialCache;
+                if (t && (!onlyUpdateDrivenText || IsDriven(t))) t.fontSharedMaterial = _materialCache;
         }
 
         private bool IsDriven(TMP_Text t)
         {
+            if (textEvents == null) return false;
             foreach (var te in textEvents)
                 if (te && te.Text == t) return true;
             return false;
@@ -204,7 +216,7 @@ namespace Ale.Toolkit.Runtime.UI
             bool dirty = false;
 
             // TMP_Text 列表
-            var newTexts = new List<TMP_Text>(GetComponentsInChildren<TMP_Text>(true));
+            var newTexts = CollectOwned<TMP_Text>();
             if (!ListEquals(newTexts, texts))
             {
                 texts = newTexts;
@@ -212,15 +224,14 @@ namespace Ale.Toolkit.Runtime.UI
             }
 
             // LocalizedTextEvent 列表
-            var newEvents = new List<LocalizedTextEvent>(
-                GetComponentsInChildren<LocalizedTextEvent>(true));
+            var newEvents = CollectOwned<LocalizedTextEvent>();
 
             if (!ListEquals(newEvents, textEvents))
             {
-                // 先解绑不再受控的旧事件
+                // 先解绑不再受控的旧事件（已改归嵌套字体事件的不动）
                 if (textEvents != null)
                     foreach (var te in textEvents)
-                        if (te && !newEvents.Contains(te)) te.BindFontEvent(null);
+                        if (te && !newEvents.Contains(te) && te.FontEvent == this) te.BindFontEvent(null);
 
                 textEvents = newEvents;
                 dirty = true;
@@ -232,6 +243,16 @@ namespace Ale.Toolkit.Runtime.UI
                     if (te) te.BindFontEvent(this);
 
             return dirty;
+        }
+
+        /// <summary>自身及子节点上、最近的字体事件是自身的组件（含未激活的）：嵌套字体事件的子树归它自己管。</summary>
+        private List<T> CollectOwned<T>() where T : Component
+        {
+            var all    = GetComponentsInChildren<T>(true);
+            var result = new List<T>(all.Length);
+            foreach (var c in all)
+                if (c && c.GetComponentInParent<LocalizedFontEvent>(true) == this) result.Add(c);
+            return result;
         }
 
         private static bool ListEquals<T>(List<T> a, List<T> b)

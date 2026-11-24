@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Localization;
 using UnityEngine.Localization.Components;
 using UnityEngine.Localization.Settings;
 using UnityEngine.Localization.Tables;
@@ -34,6 +35,9 @@ namespace Ale.Toolkit.Runtime.UI
 
         /// <summary>此组件驱动的 TMP_Text，供 LocalizedFontEvent 识别被驱动文本。</summary>
         internal TMP_Text Text => _text;
+
+        /// <summary>当前绑定的字体事件，供 LocalizedFontEvent 解绑前确认归属（嵌套时可能已改归子字体事件）。</summary>
+        internal LocalizedFontEvent FontEvent => _fontEvent;
 
         /// <summary>
         /// 由 <see cref="LocalizedFontEvent"/> 调用：绑定（或解绑）驱动此文本的字体事件，
@@ -135,6 +139,8 @@ namespace Ale.Toolkit.Runtime.UI
         public void SetReference(TableReference table, TableEntryReference entry,
                                   IList<object> args = null)
         {
+            // StringReference 可以为空（LocalizeStringEvent 允许，使用方清空显示时会这么设），先新建
+            if (StringReference == null) StringReference = new LocalizedString();
             StringReference.Arguments = args;
             StringReference.SetReference(table, entry);
         }

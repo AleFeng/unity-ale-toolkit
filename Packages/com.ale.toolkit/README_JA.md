@@ -509,6 +509,7 @@ TextMeshPro / Unity Localization / Addressables のマクロ切り替えとラ�
 
 - `ToolkitDefines`：マクロ名定数 `Tmp` / `Localization` / `Addressable`；`IsTmpEnabled()` / `IsLocalizationEnabled()` / `IsAddressableEnabled()`。
 - `DefineUtils`：`ApplyDefine(...)`（PlayerSettings のスクリプト定義を増減）、`HasNamespace(...)` / `HasClass(...)`（パッケージがインストール済みか検出）。これらで独自のマクロ切り替えパネルを構築可能。
+- TMP テキストのローカライズコンポーネント（`Ale.Toolkit.UI.Localization`、`ATK_TMP` + `ATK_LOCALIZATION` が必要）：`LocalizedTextEvent`（テキスト。フォントの準備ができてから流し込み、文字化けを防ぐ）と `LocalizedFontEvent`（言語に応じてフォントとマテリアルを切り替え）。フォントイベントはパネルのルートに付け、自身と子のテキストを管理する。子に別のフォントイベントがあるサブツリーはそちらが管理する。`Only Update Driven Text` をオンにするとテキストイベントが駆動するテキストだけを変更し、オフ（既定）ではテキストイベントのないテキスト（コードで書く日付・数値など）も切り替わる。
 - ランタイム資源ファサード `ToolkitAssets`（コアは Addressables 非依存）：`Bind<T>(value, owner, set)` / `Bind<T>(liveRef, address, owner, set)`（ホスト破棄時に自動解放）、`Load<T>` / `Release`；インターフェース `IAssetLoader`；`ATK_ADDRESSABLE` 有効時は `AddressableManager` がアドレス単位で参照カウントによるロード / アンロード。
 
 ### エディタ入口とグローバル設定

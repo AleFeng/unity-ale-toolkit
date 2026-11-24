@@ -510,6 +510,7 @@ TextMeshPro / Unity Localization / Addressables 的宏开关与运行时适配�
 
 - `ToolkitDefines`：宏名常量 `Tmp` / `Localization` / `Addressable`，`IsTmpEnabled()` / `IsLocalizationEnabled()` / `IsAddressableEnabled()`。
 - `DefineUtils`：`ApplyDefine(...)`（增删 PlayerSettings 脚本宏）、`HasNamespace(...)` / `HasClass(...)`（探测包是否安装），供消费方自建宏开关面板。
+- TMP 文本的本地化组件（`Ale.Toolkit.UI.Localization`，需 `ATK_TMP` + `ATK_LOCALIZATION`）：`LocalizedTextEvent`（文字，字体就绪后再填，避免缺字）与 `LocalizedFontEvent`（随语言换字体与材质）。字体事件挂在面板根节点，管自身与子节点上的文本；子节点上另有字体事件的，那棵子树归它自己。勾选 `Only Update Driven Text` 时只改文本事件驱动的文本，不勾（默认）时没挂文本事件的文本（代码写入的日期、数值等）也跟着换。
 - 运行时资源门面 `ToolkitAssets`（对 Addressables 零依赖）：`Bind<T>(value, owner, set)` / `Bind<T>(liveRef, address, owner, set)`（宿主销毁自动释放）、`Load<T>` / `Release`；接口 `IAssetLoader`；启用 `ATK_ADDRESSABLE` 后 `AddressableManager` 按地址引用计数加载 / 卸载。
 
 ### 编辑器入口与全局设置

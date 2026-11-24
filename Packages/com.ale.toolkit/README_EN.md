@@ -509,6 +509,7 @@ Macro toggles and runtime adapters for TextMeshPro / Unity Localization / Addres
 
 - `ToolkitDefines`: macro-name constants `Tmp` / `Localization` / `Addressable`; `IsTmpEnabled()` / `IsLocalizationEnabled()` / `IsAddressableEnabled()`.
 - `DefineUtils`: `ApplyDefine(...)` (add/remove PlayerSettings scripting defines), `HasNamespace(...)` / `HasClass(...)` (detect whether a package is installed) — build your own macro-toggle panel with these.
+- TMP localization components (`Ale.Toolkit.UI.Localization`, requires `ATK_TMP` + `ATK_LOCALIZATION`): `LocalizedTextEvent` (text, filled in once the font is ready to avoid missing glyphs) and `LocalizedFontEvent` (swaps font and material per locale). Put the font event on a panel root; it controls texts on itself and its children, except subtrees that have their own font event. With `Only Update Driven Text` checked it only touches texts driven by a text event; unchecked (default), texts without a text event (dates, numbers written by code) switch fonts too.
 - Runtime asset facade `ToolkitAssets` (zero Addressables dependency in core): `Bind<T>(value, owner, set)` / `Bind<T>(liveRef, address, owner, set)` (auto-released when the owner is destroyed), `Load<T>` / `Release`; interface `IAssetLoader`; with `ATK_ADDRESSABLE`, `AddressableManager` does ref-counted load/unload by address.
 
 ### Editor entry & global settings

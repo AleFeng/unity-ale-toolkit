@@ -6,6 +6,24 @@
 
 > 由来：本包自 `com.ale.inventory` 1.8.0 拆分而来。原先埋在库存系统里的通用能力被抽出，使其可被更多插件复用（例如后续的角色系统）。拆分过程中**导出格式与序列化结构不变**，类型的命名空间由 `Ale.Inventory.*` 改为 `Ale.Toolkit.*`。
 
+## [2.7.0] - 2026-11-24
+
+**本地化字体事件补齐 Fs `LocalizeTmpFontEvent` 的两项能力，可以一一对应地替换它。** `LocalizedFontEvent` 此前给子树里所有文本换字体，没有「只改受驱动文本」的开关，也不排除嵌套的字体事件。
+
+### 新增
+
+- `LocalizedFontEvent` 加 `Only Update Driven Text`（`onlyUpdateDrivenText`，默认关、行为不变）：勾选时只改 `LocalizedTextEvent` 驱动的文本的字体与材质，没挂文本事件的文本保持预制体里的字体与材质。不勾时，代码写入的日期、数值等文本也跟着语言换字体。
+
+### 变更
+
+- `LocalizedFontEvent` 排除嵌套字体事件的子树：子节点上另有字体事件时，那棵子树里的文本与文本事件归它管（`texts` ／ `textEvents` 只收最近的字体事件是自己的），外层不再一并接管、也不会把内层的绑定解掉。
+- `LocalizedFontEvent` 换语言时也派发 Update Asset 事件（此前只在字体变化时派发）：几种语言共用一个字体时，靠这个事件刷新内容的监听者也能收到通知。
+
+### 修复
+
+- `LocalizedFontEvent`：被禁用的 `LocalizedTextEvent`（如确认框显示原文时）以及 `StringReference` 为空的文本事件，切换语言时也换成当前语言的字体，文字保持不动。此前跳过不处理，沿用上一种语言的字体，原文可能缺字；`StringReference` 为空时还会报空引用。
+- `LocalizedTextEvent.SetReference` 在 `StringReference` 为空时先新建，此前报空引用。
+
 ## [2.6.0] - 2026-11-23
 
 **枚举项与文字型字段的显示走本地化。** 枚举项的显示名此前恒为 `EnumItem.name`，文字型（Text）属性值经 `ToDisplayString` 显示时只取纯文本 fallback，挂了本地化引用也用不上；过滤栏的页签直接显示标签名。
