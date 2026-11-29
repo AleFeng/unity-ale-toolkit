@@ -3,6 +3,7 @@
     "rootNamespace": "Ale.Toolkit.Tests",
     "references": [
         "Ale.Toolkit.Runtime",
+        "Ale.Toolkit.Runtime.UI",
         "Ale.Modifier.Core",
         "Ale.Condition.Core",
         "Ale.Effect.Core",
@@ -21,7 +22,8 @@
         "Ale.UiMark.Runtime",
         "Ale.Toolkit.UI.Localization",
         "Unity.TextMeshPro",
-        "Unity.Localization"
+        "Unity.Localization",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [
         "Editor"

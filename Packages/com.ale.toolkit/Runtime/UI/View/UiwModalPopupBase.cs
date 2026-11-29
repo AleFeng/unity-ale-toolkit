@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -23,6 +24,10 @@ namespace Ale.Toolkit.Runtime.UI
     ///
     /// <para><b>Cancel 键</b>走 EventSystem 的 <see cref="ICancelHandler"/>（默认绑 ESC），
     /// 而非已被工程停用的旧版 <c>UnityEngine.Input</c>；代价是弹窗打开期间占用当前选中对象，关闭时还原。</para>
+    ///
+    /// <para><b>与宿主 UI 框架的返回键</b>：本类弹窗不在宿主界面管理器的栈里，宿主的返回键 / 暂停键常与 ESC 同键，
+    /// 会在弹窗开着时把下面的界面也关掉。打开中的弹窗按打开顺序记在 <see cref="Topmost"/>；宿主在分派返回键前先调
+    /// <see cref="CloseTopmost"/>，并在 <see cref="AnyClosed"/> 时让「关闭前按下」的返回 / 暂停键作废。</para>
     /// </summary>
     public abstract class UiwModalPopupBase : MonoBehaviour, ICancelHandler
     {
@@ -57,6 +62,31 @@ namespace Ale.Toolkit.Runtime.UI
 
         /// <summary>弹窗关闭后派发（无论因何种方式关闭）。</summary>
         public event Action Closed;
+
+        /// <summary>任意弹窗关闭时派发（<see cref="Close"/>，无论因何种方式）。宿主据此让关闭前按下的返回 / 暂停键作废。</summary>
+        public static event Action AnyClosed;
+
+        // 打开中的弹窗，按打开顺序（末尾 = 最上层）。
+        private static readonly List<UiwModalPopupBase> OpenPopups = new List<UiwModalPopupBase>();
+
+        /// <summary>当前打开中的最上层弹窗（最近一次打开的那个）；没有时为 null。</summary>
+        public static UiwModalPopupBase Topmost
+        {
+            get
+            {
+                OpenPopups.RemoveAll(p => !p || !p.IsOpen);   // 被销毁 / 停用复位的不算（关闭 Domain Reload 时静态表会跨会话残留）
+                return OpenPopups.Count > 0 ? OpenPopups[OpenPopups.Count - 1] : null;
+            }
+        }
+
+        /// <summary>关闭最上层弹窗；关掉了一个返回 true。宿主分派返回键前先调它（返回 true 即本次按键已处理）。</summary>
+        public static bool CloseTopmost()
+        {
+            var top = Topmost;
+            if (!top) return false;
+            top.Close();
+            return true;
+        }
 
         /// <summary>弹窗面板矩形（供子类定位 / 测量；未配置 <see cref="panel"/> 时即本物体的 RectTransform）。</summary>
         protected RectTransform PanelRect { get; private set; }
@@ -108,6 +138,7 @@ namespace Ale.Toolkit.Runtime.UI
             _fade.Kill();
             bool wasOpen = IsOpen;
             IsOpen = false;
+            OpenPopups.Remove(this);
             ApplyHidden();
             if (wasOpen) OnClosed();
         }
@@ -125,6 +156,8 @@ namespace Ale.Toolkit.Runtime.UI
             EnsureInit();
 
             IsOpen = true;
+            OpenPopups.Remove(this);   // 已打开时重新打开：移到最上层
+            OpenPopups.Add(this);
             OnOpening();          // 子类填内容 / 定位：根节点已激活，可安全测量布局
 
             _fade.Kill();
@@ -143,6 +176,7 @@ namespace Ale.Toolkit.Runtime.UI
         {
             if (!IsOpen) return;
             IsOpen = false;
+            OpenPopups.Remove(this);
 
             RestoreSelection();
 
@@ -160,6 +194,7 @@ namespace Ale.Toolkit.Runtime.UI
                 FinishClose();
 
             Closed?.Invoke();
+            AnyClosed?.Invoke();
         }
 
         /// <summary>EventSystem 的 Cancel（默认 ESC）。</summary>
