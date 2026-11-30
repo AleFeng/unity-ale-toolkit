@@ -429,6 +429,7 @@ namespace Ale.Toolkit.Runtime
             job.Elapsed    = 0f;
             job.Ease       = ease;
             job.Unscaled   = unscaled;
+            job.Paused     = false;
             job.OnComplete = onComplete;
             job.OnUpdate   = onUpdate;   // 仅 Custom 通道使用；其余通道恒为 null（池复用时由 Reset 清空）
 
@@ -484,6 +485,25 @@ namespace Ale.Toolkit.Runtime
         /// 等价于 <c>Kill(true)</c>，对应 DOTween 的 <c>Tween.Complete()</c>。
         /// </summary>
         public void Complete() => Kill(true);
+
+        /// <summary>该作业是否在暂停中（作业已结束时为 false）。</summary>
+        public bool IsPaused => IsActive && Job.Paused;
+
+        /// <summary>
+        /// 暂停该作业：停在当前进度，不推进、不写回目标，直到 <see cref="Resume"/>。
+        /// 句柄保持有效，暂停中照样能 <see cref="Kill"/> / <see cref="Complete"/>；目标被销毁时照常剔除（不触发回调）。
+        /// 作业已结束时为安全空操作。
+        /// </summary>
+        public void Pause()
+        {
+            if (IsActive) Job.Paused = true;
+        }
+
+        /// <summary>从暂停处继续。作业已结束或没在暂停时为安全空操作。</summary>
+        public void Resume()
+        {
+            if (IsActive) Job.Paused = false;
+        }
 
         /// <summary>与另一句柄是否指向<b>同一个作业代次</b>（作业引用相同且 ID 相同）。</summary>
         public bool Equals(ToolkitTweenHandle other) => Id == other.Id && ReferenceEquals(Job, other.Job);

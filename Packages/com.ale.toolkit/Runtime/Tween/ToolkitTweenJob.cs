@@ -62,6 +62,7 @@ namespace Ale.Toolkit.Runtime
         public float              Elapsed;
         public EToolkitEase       Ease;
         public bool               Unscaled;
+        public bool               Paused;     // 暂停中：runner 不推进 Elapsed、不写回目标；Kill / Complete 照常
         public Action             OnComplete;
         public Action<float>      OnUpdate;   // 仅 Custom 通道：每次插值后由调用方自行写回
 

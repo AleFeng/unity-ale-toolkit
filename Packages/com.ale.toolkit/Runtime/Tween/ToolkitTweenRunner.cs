@@ -39,6 +39,9 @@ namespace Ale.Toolkit.Runtime
                     continue;
                 }
 
+                // 暂停中：停在原地，不推进也不写回（目标失效的照样在上面被剔除）。
+                if (job.Paused) continue;
+
                 job.Elapsed += job.Unscaled ? unscaledDelta : scaledDelta;
                 float t = job.Duration > 0f ? job.Elapsed / job.Duration : 1f;
                 job.Apply(ToolkitEase.Evaluate(job.Ease, t));

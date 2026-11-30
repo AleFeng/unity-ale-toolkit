@@ -216,6 +216,16 @@ namespace Ale.Toolkit.Tests
         }
 
         [Test]
+        public void DefaultHandle_PauseResumeAreNoOps_AndNeverPaused()
+        {
+            var h = default(ToolkitTweenHandle);
+            Assert.DoesNotThrow(() => h.Pause());
+            Assert.IsFalse(h.IsPaused, "无效句柄恒不在暂停中");
+            Assert.DoesNotThrow(() => h.Resume());
+            Assert.IsFalse(h.IsActive);
+        }
+
+        [Test]
         public void DefaultHandles_CompareEqual_AndAreRemovableFromList()
         {
             Assert.IsTrue(default(ToolkitTweenHandle) == default(ToolkitTweenHandle));

@@ -170,6 +170,7 @@ var delay = ToolkitTween.DelayedCall(1.5f, () => Play(), owner: this);
 - 延时：`DelayedCall(delay, onComplete, unscaled = true, owner = null)`。可选 `owner` 绑定生命周期：被 `Destroy` 后回调丢弃，且可经 `Kill(owner)` 取消。
 - 打断：`Kill(target, complete = false)` 打断该目标上全部在途作业并返回打断数，即 DOTween 目标登记表的等价物（`DOKill` / `DOComplete`）。按**引用相等**匹配，故已被 `Destroy` 的目标仍能清理自己的作业；`Kill(gameObject)` 找不到挂在其上的组件的作业。
 - `ToolkitTweenHandle`（值类型，零分配）：`IsActive` / `Kill(complete = false)` / `Complete()`；实现 `IEquatable<>` 与 `==`，可直接进 `List<>` 并 `Remove`。`default` 为无效句柄，其 `Kill` / `Complete` 为安全空操作。
+- 暂停：`handle.Pause()` 让作业停在当前进度（不推进、不写回目标），`handle.Resume()` 从原处接着走，`IsPaused` 查询。与 `Time.timeScale` 无关，`unscaled` 的作业也停得住；句柄全程有效，暂停中照样能 `Kill` / `Complete`，目标被销毁时照常剔除。用于宿主自己的「全局暂停」：把自己发起的在途作业逐个暂停、恢复。作业已结束时两者都是安全空操作。
 - `ToolkitEase.Evaluate(EToolkitEase ease, float t)`；缓动类型 `EToolkitEase`：`Linear` / `InQuad` / `OutQuad` / `InOutQuad`。
 - 所有入口在 `duration ≤ 0` 或目标为空时立即到位并返回空句柄。
 
