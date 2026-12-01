@@ -172,7 +172,7 @@ var delay = ToolkitTween.DelayedCall(1.5f, () => Play(), owner: this);
 - `ToolkitEase.Evaluate(EToolkitEase ease, float t)`; easing types `EToolkitEase`: `Linear` / `InQuad` / `OutQuad` / `InOutQuad`.
 - Every entry point snaps into place and returns an empty handle when `duration ≤ 0` or the target is null.
 
-Three differences from DOTween are worth noting: **(1) no overwrite management** — starting another tween on the same target and channel does not kill the previous one (DOTween behaves the same), so call `Kill(target)` first; **(2) `unscaled` defaults to `true`**, whereas DOTween is affected by `Time.timeScale` by default — pass `unscaled: false` to restore DOTween's behaviour; **(3) `DelayedCall(delay ≤ 0)` fires synchronously** (DOTween defers a frame), so guard list bookkeeping with `if (h.IsActive) list.Add(h);`.
+Three differences from DOTween are worth noting: **(1) no overwrite management** — starting another tween on the same target and channel does not kill the previous one (DOTween behaves the same), so call `Kill(target)` first; if you don't, both run side by side and are advanced in start order each frame, so the later one writes last and wins, while the earlier one still runs to the end and fires its callback (also as in DOTween); **(2) `unscaled` defaults to `true`**, whereas DOTween is affected by `Time.timeScale` by default — pass `unscaled: false` to restore DOTween's behaviour; **(3) `DelayedCall(delay ≤ 0)` fires synchronously** (DOTween defers a frame), so guard list bookkeeping with `if (h.IsActive) list.Add(h);`.
 
 ### Attribute modifier
 

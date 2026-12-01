@@ -26,8 +26,10 @@ namespace Ale.Toolkit.Runtime
         // 推进一次全部作业。scaledDelta / unscaledDelta 分开传：作业按各自的 Unscaled 取用。
         private void Tick(float scaledDelta, float unscaledDelta)
         {
-            // 倒序遍历：便于就地移除；回调中新增的作业追加在末尾，本帧不处理、下一帧再推进。
-            for (int i = _jobs.Count - 1; i >= 0; i--)
+            // 按起始先后正序推进：同一目标上并存的作业，后起的每帧最后写入、盖过先起的（与 DOTween 一致），
+            // 先起的照常走完并回调。回调中新增的作业追加在末尾，本帧不处理（count 在开头取定）、下一帧再推进。
+            int count = _jobs.Count;
+            for (int i = 0; i < count; )
             {
                 var job = _jobs[i];
 
@@ -35,12 +37,13 @@ namespace Ale.Toolkit.Runtime
                 if (!job.Alive || !job.HasTarget)
                 {
                     _jobs.RemoveAt(i);
+                    count--;
                     Recycle(job);
                     continue;
                 }
 
                 // 暂停中：停在原地，不推进也不写回（目标失效的照样在上面被剔除）。
-                if (job.Paused) continue;
+                if (job.Paused) { i++; continue; }
 
                 job.Elapsed += job.Unscaled ? unscaledDelta : scaledDelta;
                 float t = job.Duration > 0f ? job.Elapsed / job.Duration : 1f;
@@ -51,9 +54,12 @@ namespace Ale.Toolkit.Runtime
                     job.ApplyEnd();     // 收尾精确写入 To，不经插值
                     var cb = job.OnComplete;
                     _jobs.RemoveAt(i);
-                    Recycle(job);       // 先回收再回调：回调内若再发起 tween 不受本作业回收影响
+                    count--;
+                    Recycle(job);       // 先移除、回收再回调：回调内再发起 tween 或抛异常，作业表都保持一致
                     cb?.Invoke();
+                    continue;
                 }
+                i++;
             }
         }
 

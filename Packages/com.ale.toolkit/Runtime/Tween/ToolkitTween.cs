@@ -15,7 +15,8 @@ namespace Ale.Toolkit.Runtime
     /// 作业经 <see cref="ToolkitClassPool{T}"/> 池化、由 <c>ToolkitTweenRunner</c> 统一推进，近零 GC。</para>
     ///
     /// <para><b>不做覆盖管理</b>（与 DOTween 一致）：对同一目标同一通道再起一个 tween <b>不会</b>自动打断前一个，
-    /// 两者会在同一帧互相争写（runner 倒序推进，先起的那个后写、结果为准）。需要「重来一次」时，
+    /// 两者会在同一帧互相争写（runner 按起始先后推进，后起的那个最后写、结果为准，与 DOTween 一致；
+    /// 先起的照常走完并触发完成回调）。需要「重来一次」时，
     /// 请先按目标打断——见 <see cref="Kill(UnityEngine.Object, bool)"/>。</para>
     ///
     /// <para><b>作用域为轻量：</b>不复刻 DOTween 的 Sequence / 泛型链式 / 全套 Ease，按需增量扩展。</para>

@@ -174,7 +174,7 @@ var delay = ToolkitTween.DelayedCall(1.5f, () => Play(), owner: this);
 - `ToolkitEase.Evaluate(EToolkitEase ease, float t)`；缓动类型 `EToolkitEase`：`Linear` / `InQuad` / `OutQuad` / `InOutQuad`。
 - 所有入口在 `duration ≤ 0` 或目标为空时立即到位并返回空句柄。
 
-三条与 DOTween 的差异值得留意：**①不做覆盖管理**——同目标同通道再起一个 tween 不会自动打断前一个（DOTween 亦然），需先 `Kill(target)`；**②`unscaled` 默认 `true`**，而 DOTween 默认受 `Time.timeScale` 影响，要还原 DOTween 行为请显式传 `unscaled: false`；**③`DelayedCall(delay ≤ 0)` 同步立刻触发**（DOTween 推迟一帧），若要把句柄记进列表请用 `if (h.IsActive) list.Add(h);` 守卫。
+三条与 DOTween 的差异值得留意：**①不做覆盖管理**——同目标同通道再起一个 tween 不会自动打断前一个（DOTween 亦然），需先 `Kill(target)`；不打断时两者并存，每帧按起始先后推进，后起的最后写入、结果为准，先起的照常走完并回调（也与 DOTween 一致）；**②`unscaled` 默认 `true`**，而 DOTween 默认受 `Time.timeScale` 影响，要还原 DOTween 行为请显式传 `unscaled: false`；**③`DelayedCall(delay ≤ 0)` 同步立刻触发**（DOTween 推迟一帧），若要把句柄记进列表请用 `if (h.IsActive) list.Add(h);` 守卫。
 
 ### 属性修饰器
 

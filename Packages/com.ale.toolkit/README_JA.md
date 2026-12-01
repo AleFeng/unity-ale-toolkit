@@ -172,7 +172,7 @@ var delay = ToolkitTween.DelayedCall(1.5f, () => Play(), owner: this);
 - `ToolkitEase.Evaluate(EToolkitEase ease, float t)`；イージング種別 `EToolkitEase`：`Linear` / `InQuad` / `OutQuad` / `InOutQuad`。
 - すべての入口は `duration ≤ 0` またはターゲットが空なら即座に終端へ設定し、空ハンドルを返します。
 
-DOTween との差異が 3 点あります：**①上書き管理をしない**——同一ターゲット・同一チャンネルに再度 tween を掛けても前のものは中断されません（DOTween も同様）。先に `Kill(target)` を呼んでください。**②`unscaled` の既定は `true`**（DOTween は既定で `Time.timeScale` の影響を受ける）。DOTween の挙動に揃えるなら `unscaled: false` を明示してください。**③`DelayedCall(delay ≤ 0)` は同期的に即発火**します（DOTween は 1 フレーム遅延）。ハンドルをリストに登録する場合は `if (h.IsActive) list.Add(h);` でガードしてください。
+DOTween との差異が 3 点あります：**①上書き管理をしない**——同一ターゲット・同一チャンネルに再度 tween を掛けても前のものは中断されません（DOTween も同様）。先に `Kill(target)` を呼んでください。中断しない場合は両方が並行し、毎フレーム開始順に進むため、後から掛けた方が最後に書き込んで結果になります。先に掛けた方も最後まで進んで完了コールバックを呼びます（これも DOTween と同じ）。**②`unscaled` の既定は `true`**（DOTween は既定で `Time.timeScale` の影響を受ける）。DOTween の挙動に揃えるなら `unscaled: false` を明示してください。**③`DelayedCall(delay ≤ 0)` は同期的に即発火**します（DOTween は 1 フレーム遅延）。ハンドルをリストに登録する場合は `if (h.IsActive) list.Add(h);` でガードしてください。
 
 ### 属性モディファイア
 

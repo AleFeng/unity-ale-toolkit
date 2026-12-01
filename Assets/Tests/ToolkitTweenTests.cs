@@ -1,7 +1,10 @@
+using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
 using Ale.Toolkit.Runtime;
+using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Ale.Toolkit.Tests
 {
@@ -9,8 +12,9 @@ namespace Ale.Toolkit.Tests
     /// Tween 模块中<b>纯函数与守卫路径</b>的门槛：<see cref="ToolkitEase.Evaluate"/> 的端点 / 钳制 / 值域、
     /// <see cref="ToolkitTween.ShortestEuler"/> 的逐轴最短弧折算，以及空句柄与「时长 ≤ 0 / 目标失效」快路径。
     ///
-    /// <para><b>覆盖边界</b>：作业推进由 <c>ToolkitTweenRunner</c> 在 <c>LateUpdate</c> 完成，需 PlayMode；
-    /// 而本测试程序集是 <c>includePlatforms: ["Editor"]</c> 的 EditMode 套件，故不覆盖。
+    /// <para><b>覆盖边界</b>：作业推进在 PlayMode 由 <c>ToolkitTweenRunner</c> 的 <c>LateUpdate</c> 完成，
+    /// 编辑模式由 <c>EditorApplication.update</c> 按编辑器时钟推进；本 EditMode 套件只借后者覆盖「推进顺序」一条，
+    /// 其余推进行为不覆盖。
     /// <c>ToolkitTweenHandle</c> 的构造器为 <c>internal</c> 且未开 <c>InternalsVisibleTo</c>（也不应为测试而开），
     /// 故只覆盖 <c>default</c> 空句柄的语义。运行中作业的行为由开发工程 Demo 场景人工核验兜底。</para>
     ///
@@ -269,6 +273,44 @@ namespace Ale.Toolkit.Tests
         {
             Assert.AreEqual(0, ToolkitTween.Kill(null));
             Assert.AreEqual(0, ToolkitTween.Kill(null, complete: true));
+        }
+
+        #endregion
+
+        #region 推进顺序
+
+        // 同一目标上并存的作业按起始先后推进：后起的每帧最后写、结果为准，先起的照常走完并回调（与 DOTween 一致）。
+        // 场景：淡出没走完又淡入。后起的淡入从 1 到 1，若先起的淡出最后写，alpha 会被拉低。
+        [UnityTest]
+        public IEnumerator SameTarget_LaterStartedWritesLast_EarlierStillCompletes()
+        {
+            var go = new GameObject("ToolkitTweenOrderTest", typeof(CanvasGroup));
+            go.hideFlags = HideFlags.HideAndDontSave;
+            var cg = go.GetComponent<CanvasGroup>();
+            try
+            {
+                cg.alpha = 1f;
+                bool earlierDone = false;
+                ToolkitTween.FadeCanvasGroup(cg, 0f, 0.3f, EToolkitEase.Linear, onComplete: () => earlierDone = true);
+                var later = ToolkitTween.FadeCanvasGroup(cg, 1f, 0.6f, EToolkitEase.Linear);
+
+                float minAlpha = 1f;
+                double end = EditorApplication.timeSinceStartup + 2.0;
+                while ((later.IsActive || !earlierDone) && EditorApplication.timeSinceStartup < end)
+                {
+                    yield return null;
+                    minAlpha = Mathf.Min(minAlpha, cg.alpha);
+                }
+
+                Assert.IsTrue(earlierDone, "先起的作业应照常走完并回调");
+                Assert.IsFalse(later.IsActive, "后起的作业应已走完");
+                Assert.AreEqual(1f, minAlpha, Eps, "后起的作业每帧最后写入，目标不应被先起的拉低");
+                Assert.AreEqual(1f, cg.alpha, Eps);
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
         }
 
         #endregion
