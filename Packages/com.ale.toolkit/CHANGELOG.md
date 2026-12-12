@@ -18,6 +18,15 @@
 
 - 同一目标上并存的作业改为按起始先后推进，后起的每帧最后写入、结果为准，先起的照常走完并回调（与 DOTween 一致）。原先 runner 倒序推进，先起的反而最后写：界面淡出没走完又淡入时，画面照样淡到 0、下一帧才跳回可见。调用前先 `Kill(target)` 的用法不受影响。
 
+### 破坏性变更
+
+- ⚠️ **`UiwSortToolbar.sortDropdown` 在定义了 `ATK_TMP` 时改为 `TMP_Dropdown`**（原为 UGUI 旧版 `Dropdown`；未定义 `ATK_TMP` 时不变），与同组件的升降序文字 `sortDirectionLabel` 一样按 `ATK_TMP` 切换。旧版下拉的标题与选项文字只能是旧版 `Text`，走不了宿主的 TMP 字库与按语言换字体。
+- 迁移：定义了 `ATK_TMP` 的宿主，把整理栏预制体上的 `Dropdown` 换成 `TMP_Dropdown`（标题 `Label`、选项模板 `Item Label` 换成 `TextMeshProUGUI`），再把 `sortDropdown` 接回。不换的话字段读出来是空，填排序项时报空引用。
+
+### 移除
+
+- `UiPrefabBuilder.MakeDropdown`：建的是旧版 `Dropdown` + `Text`，与上面的字段类型不再一致，且没有调用方。
+
 ## [2.8.0] - 2026-11-29
 
 **模态弹窗可把返回键交给宿主。** `UiwModalPopupBase` 不在宿主 UI 框架的界面栈里，宿主的返回键 / 暂停键常和取消键同绑 ESC：弹窗被取消键关掉的同一次按键，会在宿主那边打开暂停菜单或关掉下面的界面。

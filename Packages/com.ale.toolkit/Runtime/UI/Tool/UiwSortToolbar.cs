@@ -1,7 +1,9 @@
 #if ATK_TMP
 using UiText = TMPro.TMP_Text;
+using UiDropdown = TMPro.TMP_Dropdown;
 #else
 using UiText = UnityEngine.UI.Text;
+using UiDropdown = UnityEngine.UI.Dropdown;
 #endif
 
 using System;
@@ -20,7 +22,7 @@ namespace Ale.Toolkit.Runtime.UI
     {
         [Header("排序整理")]
         [Tooltip("排序条件下拉框。")]
-        public Dropdown      sortDropdown;
+        public UiDropdown    sortDropdown;
         [Tooltip("升序/降序切换按钮。")]
         public Button        sortDirectionButton;
         [Tooltip("升序/降序按钮上的文本组件。")]
@@ -76,9 +78,9 @@ namespace Ale.Toolkit.Runtime.UI
             if (sortDirectionButton) sortDirectionButton.gameObject.SetActive(has);
             if (!has) return;
 
-            var options = new List<Dropdown.OptionData>(displayNames.Count);
+            var options = new List<UiDropdown.OptionData>(displayNames.Count);
             foreach (var n in displayNames)
-                options.Add(new Dropdown.OptionData(n));
+                options.Add(new UiDropdown.OptionData(n));
             sortDropdown.AddOptions(options);
 
             _index = 0;
