@@ -13,6 +13,7 @@
 ### 新增
 
 - `ToolkitTweenHandle.Pause()` / `Resume()` / `IsPaused`：暂停中作业停在当前进度，不推进、不写回目标，与 `Time.timeScale` 无关（`unscaled` 的作业也停得住）；句柄全程有效，暂停中照样能 `Kill` / `Complete`，目标被销毁时照常剔除且不触发回调。作业已结束、或 `default` 句柄时都是安全空操作。新起的作业不暂停，池复用时复位。
+- `UiwListFadeCell.RootShowAlpha`（`protected virtual`，默认 1）：分配淡入 `PlayShowFade` 的终点 alpha。根 CanvasGroup 兼作置灰的格子覆写它返回置灰的不透明度：淡入在绑定之后才播，原先固定淡到 1，会把绑定时设好的置灰盖回完全显示（`com.ale.inventory` 的商品格买满后重开商店不再置灰即由此而来）。不覆写的格子行为不变。
 
 ### 修复
 

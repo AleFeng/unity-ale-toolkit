@@ -43,7 +43,13 @@ namespace Ale.Toolkit.Runtime.UI
         /// </summary>
         protected virtual bool RecycleFadeEnabled => true;
 
-        /// <summary>分配（首次显示）时淡入（alpha 0 → 1）。由列表引擎在格子生成绑定后调用。</summary>
+        /// <summary>
+        /// 分配淡入的终点 alpha。默认 1；根 CanvasGroup 兼作置灰时，子类返回置灰的不透明度，
+        /// 否则淡入（在绑定之后才播）会把绑定时设好的置灰盖回完全显示。
+        /// </summary>
+        protected virtual float RootShowAlpha => 1f;
+
+        /// <summary>分配（首次显示）时淡入（alpha 0 → <see cref="RootShowAlpha"/>）。由列表引擎在格子生成绑定后调用。</summary>
         public void PlayShowFade()
         {
             if (!RecycleFadeEnabled) return;
@@ -52,7 +58,7 @@ namespace Ale.Toolkit.Runtime.UI
             _rootFade.Kill();
             cg.blocksRaycasts = true;   // 恢复可点（淡出时被置 false）
             cg.alpha = 0f;
-            _rootFade = ToolkitTween.FadeCanvasGroup(cg, 1f, rootFadeInDuration);
+            _rootFade = ToolkitTween.FadeCanvasGroup(cg, RootShowAlpha, rootFadeInDuration);
         }
 
         /// <summary>
